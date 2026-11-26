@@ -1,0 +1,51 @@
+import express from 'express';
+import { DatabaseSync } from 'node:sqlite';
+import { mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { agents, runBrief } from './workflow.js';
+
+const databasePath = process.env.DATABASE_PATH || 'data/mahall.sqlite';
+if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true });
+const db = new DatabaseSync(databasePath);
+db.exec('CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)');
+const insert = db.prepare('INSERT INTO tasks VALUES (?, ?, ?)');
+const latest = db.prepare('SELECT payload FROM tasks ORDER BY rowid DESC LIMIT 30');
+
+const app = express();
+app.disable('x-powered-by');
+app.use(express.json({ limit: '12kb' }));
+
+app.get('/api/workspace', (_req, res) => {
+  res.json({ agents, tasks: latest.all().map(({ payload }) => JSON.parse(payload)) });
+});
+app.post('/api/tasks', (req, res) => {
+  const brief = typeof req.body?.brief === 'string' ? req.body.brief.trim() : '';
+  if (!brief || brief.length > 2000) return res.status(400).json({ error: 'Brief 1–2000 karakter arasında olmalı.' });
+
+  const id = randomUUID();
+  const createdAt = new Date().toISOString();
+  const task = { id, createdAt, brief, ...runBrief(brief) };
+  insert.run(id, createdAt, JSON.stringify(task));
+  return res.status(201).json(task);
+});
+app.use('/api', (_req, res) => res.status(404).json({ error: 'API adresi bulunamadı.' }));
+app.use(express.static(resolve('dist')));
+app.use((error, _req, res, _next) => {
+  if (error.status === 400 || error.status === 413) {
+    return res.status(error.status).json({ error: 'Brief gönderimi geçersiz veya çok uzun.' });
+  }
+  console.error(error);
+  return res.status(500).json({ error: 'Görev kaydedilemedi.' });
+});
+
+const port = Number(process.env.PORT || 3001);
+app.listen(port, '127.0.0.1', (error) => {
+  if (error) {
+    console.error(`Yerel sunucu başlatılamadı (${error.code}): ${error.message}`);
+    db.close();
+    process.exitCode = 1;
+    return;
+  }
+  console.log(`Mahall Ops · http://127.0.0.1:${port}`);
+});
