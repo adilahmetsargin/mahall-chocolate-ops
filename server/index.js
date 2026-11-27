@@ -3,7 +3,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { agents, runBrief } from './workflow.js';
+import { agentProfiles, runBrief } from './workflow.js';
+import { catalogUpdate, sampleCatalog } from './catalog.js';
 
 const databasePath = process.env.DATABASE_PATH || 'data/mahall.sqlite';
 if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true });
@@ -12,12 +13,27 @@ db.exec('CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY, created_at TEXT 
 const insert = db.prepare('INSERT INTO tasks VALUES (?, ?, ?)');
 const latest = db.prepare('SELECT payload FROM tasks ORDER BY rowid DESC LIMIT 30');
 
+db.exec('CREATE TABLE IF NOT EXISTS catalog (id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
+const seed = db.prepare('INSERT OR IGNORE INTO catalog VALUES (?, ?)');
+for (const product of sampleCatalog) seed.run(product.id, JSON.stringify(product));
+const readProduct = db.prepare('SELECT payload FROM catalog WHERE id = ?');
+const saveProduct = db.prepare('UPDATE catalog SET payload = ? WHERE id = ?');
+const readCatalog = () => sampleCatalog.map(({ id }) => JSON.parse(readProduct.get(id).payload));
+
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '12kb' }));
 
 app.get('/api/workspace', (_req, res) => {
-  res.json({ agents, tasks: latest.all().map(({ payload }) => JSON.parse(payload)) });
+  res.json({ agents: agentProfiles, catalog: readCatalog(), tasks: latest.all().map(({ payload }) => JSON.parse(payload)) });
+});
+app.put('/api/catalog/:id', (req, res) => {
+  const row = readProduct.get(req.params.id);
+  if (!row) return res.status(404).json({ error: 'Ürün bulunamadı.' });
+  const product = catalogUpdate(JSON.parse(row.payload), req.body);
+  if (!product) return res.status(400).json({ error: 'Ürün alanlarını ve sayı aralıklarını kontrol et.' });
+  saveProduct.run(JSON.stringify(product), product.id);
+  return res.json(product);
 });
 app.post('/api/tasks', (req, res) => {
   const brief = typeof req.body?.brief === 'string' ? req.body.brief.trim() : '';
@@ -25,7 +41,7 @@ app.post('/api/tasks', (req, res) => {
 
   const id = randomUUID();
   const createdAt = new Date().toISOString();
-  const task = { id, createdAt, brief, ...runBrief(brief) };
+  const task = { id, createdAt, brief, ...runBrief(brief, readCatalog()) };
   insert.run(id, createdAt, JSON.stringify(task));
   return res.status(201).json(task);
 });

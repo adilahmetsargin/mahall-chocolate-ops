@@ -179,9 +179,7 @@ export function mountAtelier(host, selectRoom, positionLabels) {
     box(group, cream, [5.45, .06, .09], [0, .24, 2.26]);
     box(group, room.color, [.09, .075, 4.43], [2.77, .24, .02]);
     furnish(group, room);
-    if (room.id === 'orchestrator' || room.id === 'content') {
-      actors.set(room.id, createActor(group, room, box));
-    }
+    actors.set(room.id, createActor(group, room, box));
   }
 
   function render() {

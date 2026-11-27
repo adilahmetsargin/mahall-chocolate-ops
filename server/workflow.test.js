@@ -18,8 +18,17 @@ test('denies scheduling while preserving the local content draft', () => {
   assert.ok(result.trace.some(({ action, decision }) => action === 'schedule_post' && decision === 'denied'));
 });
 
-test('exposes deferred specialists in a mixed request', () => {
-  const result = runBrief('Üretim planı çıkar ve bir Reel yaz.');
-  assert.deepEqual(result.deferred, ['market']);
-  assert.ok(result.draft);
+test('runs a market, brand and content brief in order using the current catalog', () => {
+  const catalog = [
+    { id: 'pistachio', name: 'Roasted Pistachio', grams: 30, stock: 3, target: 15, costCents: 125, packagingCents: 25, priceCents: 400 },
+    { id: 'salted-dark', name: 'Dark Bar', grams: 80, stock: 20, target: 18, costCents: 210, packagingCents: 30, priceCents: 0 },
+  ];
+  const result = runBrief('Fıstıklı ve tuzlu bitter ürünlere üretim planı, etiket ve Reel hazırla.', catalog);
+  assert.deepEqual(result.trace.map(({ agent }) => agent), ['orchestrator', 'market', 'brand', 'content']);
+  assert.equal(result.marketPlan.totalToMake, 12);
+  assert.equal(result.marketPlan.items[0].margin, 62.5);
+  assert.equal(result.marketPlan.items[1].make, 0);
+  assert.equal(result.marketPlan.items[1].margin, null);
+  assert.match(result.creative.copy, /Roasted Pistachio/);
+  assert.match(result.draft.handoff, /12 hazırlanacak/);
 });

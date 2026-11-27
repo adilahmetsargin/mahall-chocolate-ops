@@ -10,7 +10,7 @@ export function createActor(roomGroup, room, box) {
   root.add(body);
   roomGroup.add(root);
 
-  const shirt = room.id === 'orchestrator' ? '#f4b571' : '#9ab25f';
+  const shirt = { orchestrator: '#f4b571', content: '#9ab25f', market: '#c67b62', brand: '#b292bd' }[room.id];
   const trousers = '#342823';
   box(body, shirt, [.45, .45, .29], [0, .72, 0]);
   box(body, '#f5e0bc', [.28, .35, .035], [0, .68, .16]);

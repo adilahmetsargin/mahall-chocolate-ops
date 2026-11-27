@@ -175,3 +175,15 @@ footer{border-top:1px solid var(--line);padding-block:18px;display:flex;justify-
 .room-label span {
   text-align: left;
 }
+
+.catalog-panel { margin-top: 22px; }
+.catalog-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.catalog-card { border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.catalog-card fieldset { border: 0; margin: 8px 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.catalog-name { grid-column: 1 / -1; }
+.catalog-card input { width: 100%; margin-top: 4px; padding: 7px; border: 1px solid #d8c9ba; border-radius: 6px; background: #fffdf9; color: inherit; font: inherit; }
+.market-table { overflow: auto; margin-top: 10px; }
+.market-table table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.market-table th, .market-table td { border-bottom: 1px solid var(--line); padding: 7px; text-align: left; }
+.market-table td { white-space: nowrap; }
+@media (max-width: 620px) { .catalog-grid { grid-template-columns: 1fr; } }
