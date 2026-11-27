@@ -11,7 +11,7 @@ Mahall Chocolate Ops Studio is a local-first operations dashboard for an artisan
 - **Draft creative for the same product.** Get a visual direction, label copy, and a three-part content calendar.
 - **Shoot the video yourself.** Get a timed shot list, hook, caption, and hashtags for Reels, TikTok, or Shorts. In a mixed brief, the content specialist uses the market plan to pick the product to feature.
 - **Watch the handoff.** Four animated agents walk to their workstations as the selected task trace plays. Select a room to see the agent’s role and permitted operation. Replay earlier tasks in the atelier.
-- **Inspect the gateway.** See the decisions behind each task. A publication request is blocked and logged, and its video draft remains available.
+- **Inspect the gateway.** Edit agent profiles, enforce per-agent budget caps, and replay a simulated provider outage. See blocked operations and successful failovers in the audit trail.
 
 ## Run it locally
 
@@ -27,7 +27,7 @@ Open [localhost:3001](http://127.0.0.1:3001). The app opens with a sample catalo
 
 > For the farmers market, create a prep plan for pistachio and salted dark chocolate, a label concept, and a 20-second Reel.
 
-The sample catalog yields **34 units to prepare** across the two products. Open **Gateway log** to see Orchestrator → Market & Sales → Brand & Creative → Content. Add “schedule the Reel” to the brief to see the publication attempt blocked.
+The sample catalog yields **34 units to prepare** across the two products. Open **Task trace** to see Orchestrator → Market & Sales → Brand & Creative → Content. Add “schedule the Reel” to the brief to see the publication attempt blocked.
 
 ### Try Media Studio
 
@@ -48,11 +48,20 @@ Restart the app after installation. If the binaries are installed outside your P
 
 Uploaded source copies are temporary. Exports are saved in `data/media/` and the latest 12 appear in the panel after refresh. Use **Delete local files** to remove an export from the app. The editor builds the cut from your selections and evenly budgets the timeline. Automatic visual highlight selection is a future feature.
 
-For frontend development, run `npm run api` and `npm run dev` in separate terminals and keep the API on port 3001. To configure the built app, copy `.env.example` to `.env`. Run `npm test` to check routing, market calculations, handoffs, and policy decisions. With FFmpeg installed, the test suite also generates and probes real MP4 and JPEG exports.
+### Try the Gateway
+
+1. Select an agent room or card in **Agent office** to edit its primary and fallback models, daily and monthly credit caps, and tool allow-list.
+2. In **Task console**, enter “Draft a Reel for pistachio chocolate.” Open **Demo controls** and select **Content & Short Video** for the HTTP 429 simulation.
+3. Run the task. The primary model returns a simulated 429, then Demo Light completes the draft for one credit. **Gateway monitor** shows spending and both events. Filter the audit trail to **HTTP 429**, **Successful failovers**, or **Blocked**.
+4. Set the Content agent’s daily cap to **0** and run another brief to see the budget cutoff. Restore the original cap after the demo. You can also uncheck the draft tool to test deny-by-default enforcement.
+
+Demo Standard costs two simulated credits per successful call and Demo Light costs one. Each model attempt checks the agent’s remaining budget before execution. A 429 consumes zero credits in this demo. Daily and monthly windows follow the America/Detroit calendar. Agent instructions are saved for future model integrations. The local provider uses deterministic templates.
+
+For frontend development, run `npm run api` and `npm run dev` in separate terminals and keep the API on port 3001. To configure the built app, copy `.env.example` to `.env`. Run `npm test` to check routing, market calculations, handoffs, budget cutoffs, and policy decisions. With FFmpeg installed, the test suite also generates and probes real MP4 and JPEG exports.
 
 ## How it works
 
-**React + Vite** renders the workspace. **Three.js** replays recorded task steps in the animated atelier. **Express** validates catalog edits, routes briefs with keyword rules, and checks specialist tool permissions through a deny-by-default gateway. **SQLite** stores the catalog and task results locally in `data/mahall.sqlite`. Saved results preserve the catalog values used at the time. **FFmpeg and FFprobe** inspect and render media through a separate local Express route.
+**React + Vite** renders the workspace. **Three.js** replays recorded task steps in the animated atelier. **Express** validates catalog edits, routes briefs with keyword rules, and checks specialist tool permissions through a deny-by-default gateway. **SQLite** stores the catalog, task results, agent profiles, and gateway events locally in `data/mahall.sqlite`. Saved results preserve the catalog values used at the time. **FFmpeg and FFprobe** inspect and render media through a separate local Express route.
 
 The app and its template-based drafts are in English. Briefs can use supported English and Turkish keywords. Previously saved results retain their original language. The sample catalog uses USD. Unit margin uses retail price minus product and packaging cost, divided by retail price. Overhead can be included in the entered product cost.
 
@@ -62,6 +71,6 @@ The app and its template-based drafts are in English. Briefs can use supported E
 - [x] Interactive 3D atelier with animated task playback
 - [x] Editable catalog, market calculations, creative briefs, and multi-agent handoffs
 - [x] Media Studio with local Reel, cover, and feed exports
-- [ ] Gateway controls with editable profiles, spending caps, and 429 failover
+- [x] Gateway controls with editable profiles, hard credit caps, and simulated 429 failover
 - [ ] Human approval queue for simulated publishing and price changes, plus conversation context controls
 - [ ] Optional local inference and portfolio release

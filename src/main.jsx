@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import Catalog from './Catalog.jsx';
 import TaskResults from './TaskResults.jsx';
 import MediaStudio from './MediaStudio.jsx';
+import { AgentProfile, decisions, GatewayMonitor } from './Gateway.jsx';
 import './style.css';
 
 const Atelier = lazy(() => import('./Atelier.jsx'));
@@ -21,15 +22,28 @@ async function api(path, options) {
 }
 
 function App() {
-  const [workspace, setWorkspace] = useState({ agents: [], tasks: [], catalog: [] });
+  const [workspace, setWorkspace] = useState({ gateway: null, tasks: [], catalog: [] });
   const [selected, setSelected] = useState(null);
   const [agent, setAgent] = useState(null);
   const [brief, setBrief] = useState('');
+  const [simulate429Agent, setSimulate429Agent] = useState('');
+  const agents = workspace.gateway?.profiles ?? [];
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     api('/workspace').then(setWorkspace).catch(() => setError('Could not reach the local API. Check that the server is running.'));
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setInterval(() => {
+      if (!document.hidden) refreshGateway(controller.signal).catch(() => {});
+    }, 10000);
+    return () => {
+      window.clearInterval(timer);
+      controller.abort();
+    };
   }, []);
 
   async function submit(event) {
@@ -41,16 +55,32 @@ function App() {
       const task = await api('/tasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ brief }),
+        body: JSON.stringify({ brief, simulate429Agent: simulate429Agent || null }),
       });
       setWorkspace((current) => ({ ...current, tasks: [task, ...current.tasks].slice(0, 30) }));
       setSelected(task.id);
       setBrief('');
+      setSimulate429Agent('');
+      await refreshGateway();
     } catch (failure) {
       setError(failure.message);
     } finally {
       setBusy(false);
     }
+  }
+
+  async function refreshGateway(signal) {
+    const gateway = await api('/gateway', { signal });
+    setWorkspace((current) => ({ ...current, gateway }));
+  }
+
+  async function saveAgent(id, settings) {
+    const gateway = await api('/gateway/profiles/' + id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(settings),
+    });
+    setWorkspace((current) => ({ ...current, gateway }));
   }
 
   async function saveProduct(id, update) {
@@ -67,13 +97,13 @@ function App() {
 
   const task = workspace.tasks.find(({ id }) => id === selected) ?? workspace.tasks[0];
   const draft = task?.draft;
-  const chosenAgent = workspace.agents.find(({ id }) => id === agent);
+  const chosenAgent = agents.find(({ id }) => id === agent);
   const toggleAgent = (id) => setAgent((current) => current === id ? null : id);
 
   return <>
     <header className="top"><div className="top-inner">
       <a className="wordmark" href="#overview"><span className="mark">M</span><span>MAHALL<small>CHOCOLATE</small></span></a>
-      <nav aria-label="Panel"><a href="#media">Media Studio</a><a href="#office">Agent office</a><a href="#console">Task console</a><a href="#audit">Gateway</a><a href="#catalog">Catalog</a></nav>
+      <nav aria-label="Panel"><a href="#media">Media Studio</a><a href="#office">Agent office</a><a href="#console">Task console</a><a href="#gateway">Gateway</a><a href="#catalog">Catalog</a></nav>
       <span className="mode"><i /> Local demo</span>
     </div></header>
     <main id="overview">
@@ -83,16 +113,16 @@ function App() {
       </section>
       <MediaStudio />
       <section id="office" aria-labelledby="office-title">
-        <div className="section-head"><h2 id="office-title">Agent office</h2><span>{workspace.agents.filter((item) => item.active).length} agents enabled</span></div>
+        <div className="section-head"><h2 id="office-title">Agent office</h2><span>{agents.filter((item) => item.active).length} agents enabled</span></div>
         <Suspense fallback={<p role="status">Loading the atelier…</p>}>
-          <Atelier agents={workspace.agents} selected={agent} onSelect={toggleAgent} task={task} />
+          <Atelier agents={agents} selected={agent} onSelect={toggleAgent} task={task} />
         </Suspense>
-        <div className="office">{workspace.agents.map((item) =>
+        <div className="office">{agents.map((item) =>
           <button className="agent" key={item.id} type="button" aria-pressed={agent === item.id} onClick={() => toggleAgent(item.id)}>
             <span className="agent-top"><span className="symbol" aria-hidden="true">{item.icon}</span><span className={item.active ? 'pill active' : 'pill'}>{item.active ? 'Enabled' : 'Planned'}</span></span>
             <strong>{item.name}</strong><span>{item.role}</span>
           </button>)}</div>
-        {chosenAgent && <div className="agent-detail"><strong>{chosenAgent.name}</strong><span>{chosenAgent.tools?.length ? 'Permitted tools · ' + chosenAgent.tools.join(', ') : 'No permitted tools.'}</span></div>}
+        {chosenAgent && <AgentProfile key={chosenAgent.id} profile={chosenAgent} models={workspace.gateway.models} onSave={saveAgent} />}
       </section>
       <div className="columns">
         <section id="console" className="panel">
@@ -100,14 +130,22 @@ function App() {
           <form onSubmit={submit}>
             <label htmlFor="brief">Task brief</label>
             <textarea id="brief" rows="3" maxLength={2000} value={brief} onChange={(event) => setBrief(event.target.value)} placeholder="Ask for a market plan, packaging concept, or video draft…" />
+            <details className="gateway-simulation">
+              <summary>Demo controls</summary>
+              <label>Simulate primary model HTTP 429<select value={simulate429Agent} onChange={(event) => setSimulate429Agent(event.target.value)}>
+                <option value="">Off</option>
+                {agents.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}
+              </select></label>
+            </details>
             <div className="form-row"><button className="primary" disabled={busy || !brief.trim()}>{busy ? 'Running…' : 'Run task'}</button><span>No external API calls</span></div>
           </form>
           {error && <p role="alert" className="error">{error}</p>}
           <details className="examples" open={!task}><summary>Sample briefs</summary>
             {examples.map((example) => <button type="button" key={example} onClick={() => setBrief(example)}>{example}</button>)}
           </details>
-          {task?.deferred?.length > 0 && <p className="notice">This saved brief deferred {task.deferred.map((id) => workspace.agents.find((item) => item.id === id)?.name ?? id).join(' and ')}.</p>}
+          {task?.deferred?.length > 0 && <p className="notice">This saved brief deferred {task.deferred.map((id) => agents.find((item) => item.id === id)?.name ?? id).join(' and ')}.</p>}
           {task?.publishRequested && <p className="notice">The gateway blocked the publishing request.</p>}
+          {task?.trace.some(({ decision, action }) => decision === 'denied' && action !== 'schedule_post') && <p className="notice">The gateway blocked one or more task steps. Open the task trace for details.</p>}
           <TaskResults marketPlan={task?.marketPlan} creative={task?.creative} />
           {draft && <article className="draft" aria-live="polite">
             <span className="eyebrow">{draft.platform} · {draft.duration} seconds</span><h3>{draft.title}</h3>
@@ -118,18 +156,19 @@ function App() {
           </article>}
         </section>
         <aside id="audit" className="panel audit">
-          <h2>Gateway log</h2>
+          <h2>Task trace</h2>
           <p className="muted">Operations and permission decisions for the selected task.</p>
           {task && <label>Task history<select aria-label="Task history" value={task.id} onChange={(event) => setSelected(event.target.value)}>
             {workspace.tasks.map((item) => <option value={item.id} key={item.id}>{item.brief.slice(0, 70)}</option>)}
           </select></label>}
           {task ? <ol className="trace">{task.trace.map((step, index) => <li key={index}>
-            <span className={'pill ' + step.decision}>{({ allowed: 'Allowed', denied: 'Blocked', deferred: 'Deferred' })[step.decision]}</span>
-            <strong>{workspace.agents.find((item) => item.id === step.agent)?.name ?? step.agent}</strong>
-            <code>{step.action}</code><p>{step.detail}</p>
+            <span className={'pill ' + step.decision}>{step.fallback && step.decision === 'allowed' ? 'Fallback' : decisions[step.decision]}</span>
+            <strong>{agents.find((item) => item.id === step.agent)?.name ?? step.agent}</strong>
+            <code>{step.action}</code><p>{step.detail}{step.model && ` · ${step.model}`}</p>
           </li>)}</ol> : <p className="empty">Run a brief to see its activity here.</p>}
         </aside>
       </div>
+      <GatewayMonitor gateway={workspace.gateway} onTask={setSelected} visibleTasks={workspace.tasks} onRefresh={refreshGateway} />
       {workspace.catalog.length > 0 && <Catalog products={workspace.catalog} onSave={saveProduct} />}
     </main>
     <footer>Mahall Chocolate <span>Ops Studio · Local prototype</span></footer>

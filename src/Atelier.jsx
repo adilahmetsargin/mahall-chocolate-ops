@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { rooms, mountAtelier } from './atelier-scene.js';
 
-const decisions = { allowed: 'Allowed', denied: 'Blocked', deferred: 'Deferred' };
+import { decisions } from './Gateway.jsx';
 
 export default function Atelier({ agents, selected, onSelect, task }) {
   const host = useRef(null);

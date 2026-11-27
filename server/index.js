@@ -6,12 +6,15 @@ import { randomUUID } from 'node:crypto';
 import { agentProfiles, runBrief } from './workflow.js';
 import { catalogUpdate, sampleCatalog } from './catalog.js';
 import { media } from './media.js';
+import { openGatewayStore } from './gateway-store.js';
 
 const databasePath = process.env.DATABASE_PATH || 'data/mahall.sqlite';
 if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true });
 const db = new DatabaseSync(databasePath);
+db.exec('PRAGMA busy_timeout = 5000');
 db.exec('CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)');
 const insert = db.prepare('INSERT INTO tasks VALUES (?, ?, ?)');
+const gatewayStore = openGatewayStore(db, agentProfiles);
 const latest = db.prepare('SELECT payload FROM tasks ORDER BY rowid DESC LIMIT 30');
 
 db.exec('CREATE TABLE IF NOT EXISTS catalog (id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
@@ -46,7 +49,13 @@ app.use(express.json({ limit: '12kb' }));
 app.use('/api/media', media);
 
 app.get('/api/workspace', (_req, res) => {
-  res.json({ agents: agentProfiles, catalog: readCatalog(), tasks: latest.all().map(({ payload }) => JSON.parse(payload)) });
+  const gateway = gatewayStore.snapshot();
+  res.json({ agents: gateway.profiles, gateway, catalog: readCatalog(), tasks: latest.all().map(({ payload }) => JSON.parse(payload)) });
+});
+app.get('/api/gateway', (_req, res) => res.json(gatewayStore.snapshot()));
+app.put('/api/gateway/profiles/:id', (req, res) => {
+  const { status, error } = gatewayStore.update(req.params.id, req.body);
+  return res.status(status).json(error ? { error } : gatewayStore.snapshot());
 });
 app.put('/api/catalog/:id', (req, res) => {
   const row = readProduct.get(req.params.id);
@@ -60,10 +69,18 @@ app.post('/api/tasks', (req, res) => {
   const brief = typeof req.body?.brief === 'string' ? req.body.brief.trim() : '';
   if (!brief || brief.length > 2000) return res.status(400).json({ error: 'The brief must be 1–2,000 characters long.' });
 
+  const simulate429Agent = req.body?.simulate429Agent ?? null;
+  if (simulate429Agent !== null && !agentProfiles.some(({ id }) => id === simulate429Agent)) {
+    return res.status(400).json({ error: 'Select a valid agent for the rate-limit simulation.' });
+  }
+
   const id = randomUUID();
-  const createdAt = new Date().toISOString();
-  const task = { id, createdAt, brief, ...runBrief(brief, readCatalog()) };
-  insert.run(id, createdAt, JSON.stringify(task));
+  const now = new Date();
+  const task = gatewayStore.forTask(id, now, simulate429Agent, (gateway) => {
+    const result = { id, createdAt: now.toISOString(), brief, ...runBrief(brief, readCatalog(), gateway) };
+    insert.run(id, result.createdAt, JSON.stringify(result));
+    return result;
+  });
   return res.status(201).json(task);
 });
 app.use('/api', (_req, res) => res.status(404).json({ error: 'API route not found.' }));

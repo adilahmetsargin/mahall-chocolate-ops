@@ -1,4 +1,5 @@
 import { catalogSelection, planMarket, sampleCatalog } from './catalog.js';
+import { createGateway } from './gateway.js';
 
 export const agents = [
   { id: 'orchestrator', name: 'Orchestrator', icon: '◎', role: 'Classifies briefs and delegates to specialists.', active: true },
@@ -14,22 +15,20 @@ const permissions = {
   brand: ['draft_creative_brief'],
 };
 
-export const agentProfiles = agents.map((agent) => ({ ...agent, tools: permissions[agent.id] }));
+export const agentProfiles = agents.map((agent) => ({
+  ...agent,
+  identity: `mahall:${agent.id}`,
+  eligibleTools: permissions[agent.id],
+  tools: permissions[agent.id],
+  instructions: agent.role,
+  primaryModel: 'demo-standard',
+  fallbackModel: 'demo-light',
+  dailyCap: 40,
+  monthlyCap: 400,
+}));
 
-export function runBrief(brief, catalog = sampleCatalog) {
+export function runBrief(brief, catalog = sampleCatalog, { trace, run: gateway } = createGateway({ profiles: agentProfiles })) {
   const input = brief.toLowerCase().replaceAll('\u0307', '');
-  const trace = [];
-  const record = (agent, action, decision, detail) => {
-    trace.push({ agent, action, decision, detail, at: new Date().toISOString() });
-  };
-  const gateway = (agent, action, run) => {
-    if (!permissions[agent]?.includes(action)) {
-      record(agent, action, 'denied', 'The agent profile does not allow this operation.');
-      return;
-    }
-    record(agent, action, 'allowed', 'Demo provider · local operation');
-    return run();
-  };
 
   const destinations = gateway('orchestrator', 'route_brief', () => {
     const routes = [];
@@ -37,7 +36,7 @@ export function runBrief(brief, catalog = sampleCatalog) {
     if (/takvim|etiket|ambalaj|görsel dil|calendar|packaging|label|kreatif/u.test(input)) routes.push('brand');
     if (!routes.length || /reel|tiktok|shorts?|video|çekim|caption/u.test(input)) routes.push('content');
     return routes;
-  });
+  }) ?? [];
 
   const publishRequested = /yayınla|yayinla|paylaş\b|sıraya al|zamanla|publish|schedule/u.test(input);
   if (publishRequested) gateway('orchestrator', 'schedule_post');
