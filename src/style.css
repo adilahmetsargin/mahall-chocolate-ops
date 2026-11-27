@@ -67,3 +67,95 @@ ol{padding:0;list-style:none}
 footer{border-top:1px solid var(--line);padding-block:18px;display:flex;justify-content:space-between;color:var(--muted);font-size:.87rem;gap:12px}
 @media(max-width:850px){.hero-detail{opacity:.27}.office{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.top-inner,main,footer{padding-inline:16px}nav{display:none}.columns{grid-template-columns:1fr}.hero{padding:25px 20px}.hero-detail{right:-114px}.agent{padding:11px}.agent-top,.agent-detail{flex-wrap:wrap}.panel{padding:17px}}
+
+.atelier {
+  overflow: hidden;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.atelier-view {
+  position: relative;
+  height: clamp(335px, 48vw, 560px);
+  isolation: isolate;
+  background: radial-gradient(ellipse at 52% 35%, #fff5e2, #ddc0a1);
+}
+
+.atelier-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.atelier-canvas canvas {
+  display: block;
+  cursor: pointer;
+}
+
+.atelier-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.room-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: min(34%, 160px);
+  padding: 5px 10px;
+  border: 1px solid #ba997a;
+  border-radius: 8px;
+  box-shadow: 0 3px 8px #49301d30;
+  background: #fff7e9;
+  color: #39271d;
+  font-size: .9rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.room-label span {
+  display: block;
+  margin-top: 3px;
+  color: #624b3c;
+  font-size: .8rem;
+  font-weight: 500;
+}
+
+.room-label:hover,
+.room-label[aria-pressed=true] {
+  border-color: #463426;
+  background: #ead6bc;
+}
+
+.atelier-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 51px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+.atelier-strip button {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #f1e6d8;
+  color: #463426;
+}
+
+@media (max-width: 620px) {
+  .room-label {
+    padding-inline: 5px;
+    font-size: .8rem;
+  }
+}

@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
+
+const Atelier = lazy(() => import('./Atelier.jsx'));
 
 const examples = [
   'Pazar için 30 g fıstıklı çikolataya 20 saniyelik bir Reel hazırla.',
@@ -51,6 +53,7 @@ function App() {
   const task = workspace.tasks.find(({ id }) => id === selected) ?? workspace.tasks[0];
   const draft = task?.draft;
   const chosenAgent = workspace.agents.find(({ id }) => id === agent);
+  const toggleAgent = (id) => setAgent((current) => current === id ? null : id);
 
   return <>
     <header className="top"><div className="top-inner">
@@ -65,8 +68,11 @@ function App() {
       </section>
       <section id="office" aria-labelledby="office-title">
         <div className="section-head"><h2 id="office-title">Ajan ofisi</h2><span>{workspace.agents.filter((item) => item.active).length} ajan devrede</span></div>
+        <Suspense fallback={<p role="status">Atölye yükleniyor…</p>}>
+          <Atelier agents={workspace.agents} selected={agent} onSelect={toggleAgent} task={task} />
+        </Suspense>
         <div className="office">{workspace.agents.map((item) =>
-          <button className="agent" key={item.id} type="button" aria-pressed={agent === item.id} onClick={() => setAgent(agent === item.id ? null : item.id)}>
+          <button className="agent" key={item.id} type="button" aria-pressed={agent === item.id} onClick={() => toggleAgent(item.id)}>
             <span className="agent-top"><span className="symbol" aria-hidden="true">{item.icon}</span><span className={item.active ? 'pill active' : 'pill'}>{item.active ? 'Devrede' : 'Planlandı'}</span></span>
             <strong>{item.name}</strong><span>{item.role}</span>
           </button>)}</div>

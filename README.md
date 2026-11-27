@@ -26,6 +26,12 @@ Run `npm test` to verify routing and publishing denial.
 4. Add “sıraya al” to a video brief and run it again. The draft is saved and the publish attempt is blocked and logged.
 5. Refresh the page and select an earlier brief from the task history.
 
+## Interactive 3D atelier
+
+Select a room or its label to inspect the agent. Running a brief or selecting a previous task highlights its recorded steps in order. Use “Akışı yeniden oynat” to replay them. The agent cards remain available when WebGL is unavailable.
+
+The four rooms use procedural Three.js geometry with an orthographic camera. The atelier reads the existing task trace from the local API.
+
 ## Architecture
 
 React + Vite presents the workspace. Express owns request validation, deterministic demo routing, and the deny-by-default tool check. SQLite persists the task with its trace. Demo drafts use templates and recognize a small set of Turkish and English intent keywords.
@@ -33,6 +39,7 @@ React + Vite presents the workspace. Express owns request validation, determinis
 ## Milestones
 
 - **01 · Content workflow** — React workspace, content agent, routing, deny-by-default seed policy and persistent task history.
+- **3D atelier** — four interactive rooms and task trace playback.
 - **02 · Market and brand workflows** — editable sample catalog, cost and margin calculations, creative briefs, and sequential handoffs.
 - **03 · Gateway controls** — editable agent profiles, model and tool permissions, budget accounting and deterministic 429 failover.
 - **04 · Human approval and context** — preview and approve or reject specific mocked actions, prevent duplicate execution, summarize or start a new conversation.
