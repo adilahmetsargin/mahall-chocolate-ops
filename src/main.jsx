@@ -1,14 +1,31 @@
-import React, { lazy, Suspense, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useI18n, LanguageProvider } from './i18n.jsx';
 import { createRoot } from 'react-dom/client';
 import Catalog from './Catalog.jsx';
 import TaskResults from './TaskResults.jsx';
 import MediaStudio from './MediaStudio.jsx';
+import OfficeOverview from './OfficeOverview.jsx';
 import { AgentProfile, decisions, GatewayMonitor } from './Gateway.jsx';
 import { ApprovalQueue, Conversation } from './Review.jsx';
 import './style.css';
 
 const Atelier = lazy(() => import('./Atelier.jsx'));
+
+const sections = [
+  ['office', 'Agent office'],
+  ['team', 'Team'],
+  ['console', 'Task console'],
+  ['media', 'Media Studio'],
+  ['approvals', 'Approvals'],
+  ['gateway', 'Gateway'],
+  ['catalog', 'Catalog'],
+];
+
+function currentSection() {
+  const hash = window.location.hash.slice(1);
+  if (hash === 'audit') return 'console';
+  return sections.some(([id]) => id === hash) ? hash : 'office';
+}
 
 const examples = [
   'For the farmers market, create a prep plan for pistachio and salted dark chocolate, a label concept, and a 20-second Reel.',
@@ -29,9 +46,11 @@ async function api(path, options) {
 
 function App() {
   const { t, language, setLanguage } = useI18n();
+  const [section, setSection] = useState(currentSection);
   const [workspace, setWorkspace] = useState({ gateway: null, tasks: [], catalog: [] });
   const [selected, setSelected] = useState(null);
   const [agent, setAgent] = useState(null);
+  const profileDialog = useRef(null);
   const [brief, setBrief] = useState('');
   const [simulate429Agent, setSimulate429Agent] = useState('');
   const agents = workspace.gateway?.profiles ?? workspace.agents ?? [];
@@ -39,6 +58,16 @@ function App() {
   const staleBackend = Boolean(workspace.agents && !workspace.gateway);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    function navigate() {
+      setSection(currentSection());
+      setAgent(null);
+      window.scrollTo({ top: 0 });
+    }
+    window.addEventListener('hashchange', navigate);
+    return () => window.removeEventListener('hashchange', navigate);
+  }, []);
 
   useEffect(() => {
     api('/workspace').then(setWorkspace).catch(() => setError('Could not reach the local API. Check that the server is running.'));
@@ -146,12 +175,18 @@ function App() {
     ?? workspace.tasks.find((item) => !workspace.context || item.contextId === workspace.context.id);
   const draft = task?.draft;
   const chosenAgent = agents.find(({ id }) => id === agent);
-  const toggleAgent = (id) => setAgent((current) => current === id ? null : id);
+  useEffect(() => {
+    const dialog = profileDialog.current;
+    if (chosenAgent && workspace.gateway && !dialog.open) dialog.showModal();
+    if (!chosenAgent && dialog.open) dialog.close();
+  }, [chosenAgent, workspace.gateway]);
 
   return <>
     <header className="top"><div className="top-inner">
       <a className="wordmark" href="#overview"><span className="mark">M</span><span>MAHALL<small>CHOCOLATE</small></span></a>
-      <nav aria-label={t("Panel")}><a href="#media">{t("Media Studio")}</a><a href="#office">{t("Agent office")}</a><a href="#console">{t("Task console")}</a><a href="#gateway">{t("Gateway")}</a>{workspace.approvals && <a href="#approvals">{t("Approvals")}</a>}<a href="#catalog">{t("Catalog")}</a></nav>
+      <nav aria-label={t("Panel")}>{sections.map(([id, label]) =>
+        <a key={id} href={'#' + id} aria-current={section === id ? 'page' : undefined}>{t(label)}</a>
+      )}</nav>
       <div className="header-settings">
         <span className="mode"><i />{t("Local demo")}</span>
         <select aria-label={t("Language")} value={language} onChange={(event) => setLanguage(event.target.value)}>
@@ -159,25 +194,45 @@ function App() {
         </select>
       </div>
     </div></header>
-    <main id="overview">
-      <section className="hero">
-        <div><p className="eyebrow">{t("MAHALL CHOCOLATE / WORKSPACE")}</p><h1>{t("Ops Studio")}<span>.</span></h1><p>{t("Plan your market prep, chocolate packaging, and phone-shot videos from one brief.")}</p></div>
-        <div className="hero-detail" aria-hidden="true"><div className="chocolate">{Array.from({ length: 9 }, (_, index) => <b key={index} />)}</div></div>
-      </section>
-      <MediaStudio />
-      <section id="office" aria-labelledby="office-title">
-        <div className="section-head"><h2 id="office-title">{t("Agent office")}</h2><span>{t("{count} agents enabled", { count: agents.filter((item) => item.active).length })}</span></div>
-        <Suspense fallback={<p role="status">{t("Loading the atelier…")}</p>}>
-          <Atelier agents={agents} selected={agent} onSelect={toggleAgent} task={task} />
-        </Suspense>
+    <main className={section === 'office' ? 'office-home' : 'workspace-page'}>
+      {section !== 'console' && error && !workspace.agents && <p className="notice" role="status">{t(error)}</p>}
+      <div hidden={section !== 'media'}><MediaStudio /></div>
+      {section === 'office' && <section aria-labelledby="office-title">
+        <div className="office-heading">
+          <div><p className="eyebrow">{t("MAHALL CHOCOLATE / WORKSPACE")}</p><h1 id="office-title">{t("Agent office")}</h1></div>
+          <div className="office-heading-actions">
+            <span>{t("{count} agents enabled", { count: agents.filter((item) => item.active).length })}</span>
+            <a className="primary" href="#console">{t("Open task console")}</a>
+          </div>
+        </div>
+        <div className="office-layout">
+          <div className="office-stage">
+            <Suspense fallback={<p className="office-loading" role="status">{t("Loading the atelier…")}</p>}>
+              <Atelier agents={agents} selected={agent} onSelect={setAgent} task={task} />
+            </Suspense>
+          </div>
+          <OfficeOverview approvals={workspace.approvals ?? []} events={workspace.gateway?.events ?? []}
+            agents={agents} timezone={workspace.gateway?.timezone} />
+        </div>
+      </section>}
+      {section === 'team' && <section aria-labelledby="team-title">
+        <div className="office-heading"><h1 id="team-title">{t('Team')}</h1></div>
         <div className="office">{agents.map((item) =>
-          <button className="agent" key={item.id} type="button" aria-pressed={agent === item.id} onClick={() => toggleAgent(item.id)}>
-            <span className="agent-top"><span className="symbol" aria-hidden="true">{item.icon}</span><span className={item.active ? 'pill active' : 'pill'}>{item.active ? t('Enabled') : t('Planned')}</span></span>
-            <strong>{t(item.name)}</strong><span>{t(item.role)}</span>
+          <button className="agent team-card" key={item.id} type="button" onClick={() => setAgent(item.id)} disabled={!workspace.gateway}>
+            <span className={'team-portrait ' + item.id} aria-hidden="true"><span className="team-avatar"><span /></span></span>
+            <span className="agent-top"><strong>{t(item.name)}</strong><span className="pill active">{t('Enabled')}</span></span>
+            <span className="team-role">{t(item.role)}</span>
+            <span>{t('Open profile')}</span>
           </button>)}</div>
-        {chosenAgent && workspace.gateway && <AgentProfile key={chosenAgent.id} profile={chosenAgent} models={workspace.gateway.models} onSave={saveAgent} />}
-      </section>
-      <div className="columns">
+      </section>}
+      <dialog ref={profileDialog} className="profile-dialog" aria-label={t('Agent profile')} onClose={() => setAgent(null)}
+        onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+        {chosenAgent && workspace.gateway && <div>
+          <button type="button" className="secondary dialog-close" onClick={() => profileDialog.current.close()}>{t('Close')}</button>
+          <AgentProfile key={chosenAgent.id} profile={chosenAgent} models={workspace.gateway.models} onSave={saveAgent} />
+        </div>}
+      </dialog>
+      {section === 'console' && <div className="columns">
         <section id="console" className="panel">
           <h2>{t("Task console")}</h2>
           {staleBackend && <p className="notice" role="status">{t("Gateway requires the updated local API. Stop the API server, restart it from the project folder, and reload this page.")}</p>}
@@ -226,10 +281,10 @@ function App() {
             <code>{step.action}</code><p>{t(step.detail)}{step.model && ` · ${step.model}`}</p>
           </li>)}</ol> : <p className="empty">{t("Run a brief to see its activity here.")}</p>}
         </aside>
-      </div>
-      {workspace.approvals && <ApprovalQueue approvals={workspace.approvals} onDecide={decideApproval} />}
-      <GatewayMonitor gateway={workspace.gateway} onTask={setSelected} visibleTasks={workspace.tasks} onRefresh={refreshGateway} />
-      {workspace.catalog.length > 0 && <Catalog products={workspace.catalog} onSave={saveProduct} />}
+      </div>}
+      {section === 'approvals' && <ApprovalQueue approvals={workspace.approvals ?? []} onDecide={decideApproval} />}
+      {section === 'gateway' && <GatewayMonitor gateway={workspace.gateway} onTask={setSelected} visibleTasks={workspace.tasks} onRefresh={refreshGateway} />}
+      {section === 'catalog' && <Catalog products={workspace.catalog} onSave={saveProduct} />}
     </main>
     <footer>Mahall Chocolate <span>{t("Ops Studio · Local prototype")}</span></footer>
   </>;

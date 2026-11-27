@@ -1,4 +1,13 @@
 const turkish = {
+  "Team": "Ekip",
+  "Agent profile": "Ajan profili",
+  "Open profile": "Profili aç",
+  "Close": "Kapat",
+  "Office updates": "Ofis güncellemeleri",
+  "No actions are waiting for approval.": "Onay bekleyen işlem yok.",
+  "Open approval queue": "Onay kuyruğunu aç",
+  "Recent activity": "Son işlemler",
+  "Open task console": "Görev konsolunu aç",
   "Each render creates one Reel from your timeline in order. You can choose the clips and trim points.": "Her işlemede klip sırasına göre bir Reel oluşturulur. Klipleri ve kesim noktalarını sen seçebilirsin.",
   "market plan": "pazar planı",
   "creative brief": "kreatif brief",

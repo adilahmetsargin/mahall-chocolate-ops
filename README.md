@@ -6,6 +6,7 @@ Mahall Chocolate Ops Studio is a local-first operations dashboard for an artisan
 
 ## What you can do today
 
+- **Start in the agent office.** The home screen opens on the 3D atelier with pending approvals and recent gateway activity. Use the navigation to open Team, Task Console, Media Studio, Approvals, Gateway, or Catalog. Open an agent profile from its room or from Team.
 - **Export real media.** Trim, reorder, and crop clips into a vertical Reel. Download the MP4, a Story or Reel cover, and a portrait feed photo. A photo-only timeline works too.
 - **Plan a market run.** Edit stock, target quantities, prices, and unit costs for four sample chocolate products. Get prep quantities, unit margin, and a packing checklist.
 - **Draft creative for the same product.** Get a visual direction, label copy, and a three-part content calendar.
@@ -24,7 +25,7 @@ npm run build
 npm start
 ```
 
-Open [localhost:3001](http://127.0.0.1:3001). The app opens with a sample catalog. Edit it in **Product catalog** and use **Task console** to try the example below. The atelier needs WebGL. The agent cards also provide keyboard access to agent details.
+Open [localhost:3001](http://127.0.0.1:3001). The agent office is the home screen. Each workspace has its own direct link, such as [Media Studio](http://127.0.0.1:3001/#media). The app opens with a sample catalog. Edit it in **Product catalog** and use **Task console** to try the example below. The atelier needs WebGL. The agent cards also provide keyboard access to agent details.
 
 > For the farmers market, create a prep plan for pistachio and salted dark chocolate, a label concept, and a 20-second Reel.
 
