@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "dev:api": "node --watch --env-file-if-exists=.env server/index.js",
     "api": "node --env-file-if-exists=.env server/index.js",
     "build": "vite build",
     "start": "npm run api",

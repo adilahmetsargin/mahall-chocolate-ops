@@ -16,8 +16,12 @@ const examples = [
 
 async function api(path, options) {
   const response = await fetch('/api' + path, options);
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error);
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) {
+    const error = new Error(data?.error || 'The local API returned an unexpected response.');
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 
@@ -27,7 +31,9 @@ function App() {
   const [agent, setAgent] = useState(null);
   const [brief, setBrief] = useState('');
   const [simulate429Agent, setSimulate429Agent] = useState('');
-  const agents = workspace.gateway?.profiles ?? [];
+  const agents = workspace.gateway?.profiles ?? workspace.agents ?? [];
+  const [gatewayError, setGatewayError] = useState('');
+  const staleBackend = Boolean(workspace.agents && !workspace.gateway);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -61,7 +67,15 @@ function App() {
       setSelected(task.id);
       setBrief('');
       setSimulate429Agent('');
-      await refreshGateway();
+      if (workspace.gateway) {
+        try {
+          await refreshGateway();
+        } catch (failure) {
+          setGatewayError(failure.status === 404
+            ? 'Task saved. Restart the local API and reload the page to reconnect Gateway.'
+            : 'Task saved. Gateway could not refresh. Use Refresh log to try again.');
+        }
+      }
     } catch (failure) {
       setError(failure.message);
     } finally {
@@ -72,6 +86,7 @@ function App() {
   async function refreshGateway(signal) {
     const gateway = await api('/gateway', { signal });
     setWorkspace((current) => ({ ...current, gateway }));
+    setGatewayError('');
   }
 
   async function saveAgent(id, settings) {
@@ -122,21 +137,23 @@ function App() {
             <span className="agent-top"><span className="symbol" aria-hidden="true">{item.icon}</span><span className={item.active ? 'pill active' : 'pill'}>{item.active ? 'Enabled' : 'Planned'}</span></span>
             <strong>{item.name}</strong><span>{item.role}</span>
           </button>)}</div>
-        {chosenAgent && <AgentProfile key={chosenAgent.id} profile={chosenAgent} models={workspace.gateway.models} onSave={saveAgent} />}
+        {chosenAgent && workspace.gateway && <AgentProfile key={chosenAgent.id} profile={chosenAgent} models={workspace.gateway.models} onSave={saveAgent} />}
       </section>
       <div className="columns">
         <section id="console" className="panel">
           <h2>Task console</h2>
+          {staleBackend && <p className="notice" role="status">Gateway requires the updated local API. Stop the API server, restart it from the project folder, and reload this page.</p>}
+          {gatewayError && <p className="notice" role="status">{gatewayError}</p>}
           <form onSubmit={submit}>
             <label htmlFor="brief">Task brief</label>
             <textarea id="brief" rows="3" maxLength={2000} value={brief} onChange={(event) => setBrief(event.target.value)} placeholder="Ask for a market plan, packaging concept, or video draft…" />
-            <details className="gateway-simulation">
+            {workspace.gateway && <details className="gateway-simulation">
               <summary>Demo controls</summary>
               <label>Simulate primary model HTTP 429<select value={simulate429Agent} onChange={(event) => setSimulate429Agent(event.target.value)}>
                 <option value="">Off</option>
                 {agents.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}
               </select></label>
-            </details>
+            </details>}
             <div className="form-row"><button className="primary" disabled={busy || !brief.trim()}>{busy ? 'Running…' : 'Run task'}</button><span>No external API calls</span></div>
           </form>
           {error && <p role="alert" className="error">{error}</p>}

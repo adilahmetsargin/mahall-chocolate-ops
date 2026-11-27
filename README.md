@@ -57,7 +57,7 @@ Uploaded source copies are temporary. Exports are saved in `data/media/` and the
 
 Demo Standard costs two simulated credits per successful call and Demo Light costs one. Each model attempt checks the agent’s remaining budget before execution. A 429 consumes zero credits in this demo. Daily and monthly windows follow the America/Detroit calendar. Agent instructions are saved for future model integrations. The local provider uses deterministic templates.
 
-For frontend development, run `npm run api` and `npm run dev` in separate terminals and keep the API on port 3001. To configure the built app, copy `.env.example` to `.env`. Run `npm test` to check routing, market calculations, handoffs, budget cutoffs, and policy decisions. With FFmpeg installed, the test suite also generates and probes real MP4 and JPEG exports.
+For frontend development, run `npm run dev:api` and `npm run dev` in separate terminals and keep the API on port 3001. The development API restarts when backend source changes. If Gateway asks for an updated API, stop the previous API process, start the current version from the project folder, and reload the page. To configure the built app, copy `.env.example` to `.env`. Run `npm test` to check routing, market calculations, handoffs, budget cutoffs, and policy decisions. With FFmpeg installed, the test suite also generates and probes real MP4 and JPEG exports.
 
 ## How it works
 
