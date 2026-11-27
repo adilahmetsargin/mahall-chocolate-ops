@@ -11,10 +11,11 @@
     "api": "node --env-file-if-exists=.env server/index.js",
     "build": "vite build",
     "start": "npm run api",
-    "test": "node --test"
+    "test": "node --env-file-if-exists=.env --test"
   },
   "dependencies": {
     "express": "^5.1.0",
+    "multer": "2.1.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "three": "0.171.0"

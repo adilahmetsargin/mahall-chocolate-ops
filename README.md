@@ -1,11 +1,12 @@
 # Mahall Chocolate Ops Studio
 
-**Plan the next farmers market and the short video that will promote it from one brief.**
+**Plan your next farmers market. Turn your phone footage into the Reel that promotes it.**
 
-Mahall Chocolate Ops Studio is a local-first operations dashboard for an artisan chocolate brand. An orchestrator turns a brief into a sequence of specialist tasks, and a 3D chocolate atelier shows how the work moves between agents. The demo runs with zero API keys and zero model-call costs.
+Mahall Chocolate Ops Studio is a local-first operations dashboard for an artisan chocolate brand. An orchestrator turns a brief into a sequence of specialist tasks, and a 3D chocolate atelier shows how the work moves between agents. Media Studio turns your own clips and photos into ready-to-download social exports. Everything runs locally with zero API keys and zero model-call costs.
 
 ## What you can do today
 
+- **Export real media.** Trim, reorder, and crop clips into a vertical Reel. Download the MP4, a Story or Reel cover, and a portrait feed photo. A photo-only timeline works too.
 - **Plan a market run.** Edit stock, target quantities, prices, and unit costs for four sample chocolate products. Get prep quantities, unit margin, and a packing checklist.
 - **Draft creative for the same product.** Get a visual direction, label copy, and a three-part content calendar.
 - **Shoot the video yourself.** Get a timed shot list, hook, caption, and hashtags for Reels, TikTok, or Shorts. In a mixed brief, the content specialist uses the market plan to pick the product to feature.
@@ -28,11 +29,30 @@ Open [localhost:3001](http://127.0.0.1:3001). The app opens with a sample catalo
 
 The sample catalog yields **34 units to prepare** across the two products. Open **Gateway log** to see Orchestrator → Market & Sales → Brand & Creative → Content. Add “schedule the Reel” to the brief to see the publication attempt blocked.
 
-For frontend development, run `npm run api` and `npm run dev` in separate terminals and keep the API on port 3001. To configure the built app, copy `.env.example` to `.env`. Run `npm test` to check routing, market calculations, handoffs, and policy decisions.
+### Try Media Studio
+
+Install **FFmpeg and FFprobe** for media exports. On macOS with Homebrew:
+
+```sh
+brew install ffmpeg
+ffmpeg -version
+ffprobe -version
+```
+
+Restart the app after installation. If the binaries are installed outside your PATH, set `FFMPEG_PATH` and `FFPROBE_PATH` in `.env`. An FFmpeg build with H.264 encoding is required. Adding an on-screen title also requires the `drawtext` filter.
+
+1. Open **Media Studio** and add up to six phone clips or photos. Use MP4, MOV, WebM, JPEG, PNG, or WebP, up to 48 MB per file.
+2. Adjust clip order, trim points, and crop. The default edit shares a 15-second target across the timeline and keeps the source audio. Short footage can produce a shorter Reel.
+3. Add an optional cover photo or choose a timestamp. Without either, Studio uses the first timeline photo or a middle frame from the Reel.
+4. Select **Render exports**. Preview and download the **1080 × 1920 H.264 Reel**, **1080 × 1920 JPEG cover**, and **1080 × 1350 JPEG feed photo**.
+
+Uploaded source copies are temporary. Exports are saved in `data/media/` and the latest 12 appear in the panel after refresh. Use **Delete local files** to remove an export from the app. The editor builds the cut from your selections and evenly budgets the timeline. Automatic visual highlight selection is a future feature.
+
+For frontend development, run `npm run api` and `npm run dev` in separate terminals and keep the API on port 3001. To configure the built app, copy `.env.example` to `.env`. Run `npm test` to check routing, market calculations, handoffs, and policy decisions. With FFmpeg installed, the test suite also generates and probes real MP4 and JPEG exports.
 
 ## How it works
 
-**React + Vite** renders the workspace. **Three.js** replays recorded task steps in the animated atelier. **Express** validates catalog edits, routes briefs with keyword rules, and checks specialist tool permissions through a deny-by-default gateway. **SQLite** stores the catalog and task results locally in `data/mahall.sqlite`. Saved results preserve the catalog values used at the time.
+**React + Vite** renders the workspace. **Three.js** replays recorded task steps in the animated atelier. **Express** validates catalog edits, routes briefs with keyword rules, and checks specialist tool permissions through a deny-by-default gateway. **SQLite** stores the catalog and task results locally in `data/mahall.sqlite`. Saved results preserve the catalog values used at the time. **FFmpeg and FFprobe** inspect and render media through a separate local Express route.
 
 The app and its template-based drafts are in English. Briefs can use supported English and Turkish keywords. Previously saved results retain their original language. The sample catalog uses USD. Unit margin uses retail price minus product and packaging cost, divided by retail price. Overhead can be included in the entered product cost.
 
@@ -41,6 +61,7 @@ The app and its template-based drafts are in English. Briefs can use supported E
 - [x] Content workflow with a local task history and gateway trace
 - [x] Interactive 3D atelier with animated task playback
 - [x] Editable catalog, market calculations, creative briefs, and multi-agent handoffs
+- [x] Media Studio with local Reel, cover, and feed exports
 - [ ] Gateway controls with editable profiles, spending caps, and 429 failover
 - [ ] Human approval queue for simulated publishing and price changes, plus conversation context controls
 - [ ] Optional local inference and portfolio release

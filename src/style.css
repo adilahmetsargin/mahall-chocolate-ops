@@ -187,3 +187,28 @@ footer{border-top:1px solid var(--line);padding-block:18px;display:flex;justify-
 .market-table th, .market-table td { border-bottom: 1px solid var(--line); padding: 7px; text-align: left; }
 .market-table td { white-space: nowrap; }
 @media (max-width: 620px) { .catalog-grid { grid-template-columns: 1fr; } }
+
+.studio { margin-top: 24px; }
+.studio-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 29%); gap: 24px; }
+.studio-editor fieldset { display: grid; gap: 12px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.studio-editor fieldset > .primary { justify-self: start; }
+.studio-editor input { width: 100%; padding: 7px; margin-top: 4px; border: 1px solid var(--line); border-radius: 6px; font: inherit; color: inherit; background: #fffdf9; }
+.studio-editor input[type=range] { accent-color: #71513b; }
+.studio-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.studio-timeline { margin: 0; }
+.studio-timeline li { margin: 8px 0; padding: 9px; border-radius: 8px; background: #f3eadd; }
+.studio-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 4px; }
+.studio-buttons button, .studio-result button { border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: inherit; padding: 4px 8px; overflow-wrap: anywhere; }
+.studio-buttons button[aria-pressed=true] { border-color: #9a775e; }
+.studio-buttons button:disabled { opacity: .45; }
+.studio-preview { text-align: center; }
+.studio-frame { display: grid; position: relative; place-items: center; width: min(100%, 210px); aspect-ratio: 9 / 16; margin: auto; overflow: hidden; border-radius: 12px; color: #fff3e5; background: #332218; }
+.studio-frame img, .studio-frame video { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; }
+.studio-overlay { position: absolute; top: 13%; max-width: 90%; padding: 4px 6px; background: #0009; font-size: .78rem; overflow-wrap: anywhere; pointer-events: none; }
+.studio-result { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 12px; }
+.studio-downloads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.studio-downloads video, .studio-downloads img { display: block; width: 100%; height: 230px; object-fit: contain; border-radius: 6px; background: #332218; }
+.studio-downloads a { display: inline-block; margin-top: 6px; text-decoration: underline; }
+@media (max-width: 650px) {
+  .studio-layout, .studio-downloads { grid-template-columns: 1fr; }
+}

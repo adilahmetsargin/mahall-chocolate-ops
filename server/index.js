@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { agentProfiles, runBrief } from './workflow.js';
 import { catalogUpdate, sampleCatalog } from './catalog.js';
+import { media } from './media.js';
 
 const databasePath = process.env.DATABASE_PATH || 'data/mahall.sqlite';
 if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true });
@@ -42,6 +43,7 @@ const readCatalog = () => sampleCatalog.map(({ id }) => JSON.parse(readProduct.g
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '12kb' }));
+app.use('/api/media', media);
 
 app.get('/api/workspace', (_req, res) => {
   res.json({ agents: agentProfiles, catalog: readCatalog(), tasks: latest.all().map(({ payload }) => JSON.parse(payload)) });

@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import Catalog from './Catalog.jsx';
 import TaskResults from './TaskResults.jsx';
+import MediaStudio from './MediaStudio.jsx';
 import './style.css';
 
 const Atelier = lazy(() => import('./Atelier.jsx'));
@@ -72,7 +73,7 @@ function App() {
   return <>
     <header className="top"><div className="top-inner">
       <a className="wordmark" href="#overview"><span className="mark">M</span><span>MAHALL<small>CHOCOLATE</small></span></a>
-      <nav aria-label="Panel"><a href="#office">Agent office</a><a href="#console">Task console</a><a href="#audit">Gateway</a><a href="#catalog">Catalog</a></nav>
+      <nav aria-label="Panel"><a href="#media">Media Studio</a><a href="#office">Agent office</a><a href="#console">Task console</a><a href="#audit">Gateway</a><a href="#catalog">Catalog</a></nav>
       <span className="mode"><i /> Local demo</span>
     </div></header>
     <main id="overview">
@@ -80,6 +81,7 @@ function App() {
         <div><p className="eyebrow">MAHALL CHOCOLATE / WORKSPACE</p><h1>Ops Studio<span>.</span></h1><p>Plan your market prep, chocolate packaging, and phone-shot videos from one brief.</p></div>
         <div className="hero-detail" aria-hidden="true"><div className="chocolate">{Array.from({ length: 9 }, (_, index) => <b key={index} />)}</div></div>
       </section>
+      <MediaStudio />
       <section id="office" aria-labelledby="office-title">
         <div className="section-head"><h2 id="office-title">Agent office</h2><span>{workspace.agents.filter((item) => item.active).length} agents enabled</span></div>
         <Suspense fallback={<p role="status">Loading the atelier…</p>}>
