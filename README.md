@@ -11,7 +11,7 @@ Mahall Chocolate Ops Studio is a local-first operations dashboard for an artisan
 - **Plan a market run.** Edit stock, target quantities, prices, and unit costs for four sample chocolate products. Get prep quantities, unit margin, and a packing checklist.
 - **Draft creative for the same product.** Get a visual direction, label copy, and a three-part content calendar.
 - **Shoot the video yourself.** Get a timed shot list, hook, caption, and hashtags for Reels, TikTok, or Shorts. In a mixed brief, the content specialist uses the market plan to pick the product to feature.
-- **Watch the handoff.** Four animated agents walk to their workstations as the selected task trace plays. Select a room to see the agent’s role and permitted operation. Replay earlier tasks in the atelier.
+- **Watch the handoff.** Four agents sit at their workstations. The active agent works at their desk as the selected task trace plays. Select a room to see the agent’s role and permitted operation. Replay earlier tasks in the atelier.
 - **Review actions before they run.** Approve or reject simulated publishing and local catalog price changes. Compact the conversation or start a new one without losing task history.
 - **Inspect the gateway.** Edit agent profiles, enforce per-agent budget caps, and replay a simulated provider outage. See blocked operations and successful failovers in the audit trail.
 

@@ -207,7 +207,7 @@ export function mountAtelier(host, selectRoom, positionLabels) {
   let visible = false;
   let lastFrame = 0;
   function animate(now) {
-    if (!visible || motion.matches || document.hidden) {
+    if (!activeAgent || !visible || motion.matches || document.hidden) {
       lastFrame = 0;
       return;
     }
@@ -242,7 +242,7 @@ export function mountAtelier(host, selectRoom, positionLabels) {
   return {
     highlight(selected, step, working) {
       activeAgent = working && step?.decision === 'allowed' ? step.agent : undefined;
-      if (motion.matches) actors.forEach((actor, id) => actor.update(0, id === activeAgent, true));
+      actors.forEach((actor, id) => actor.update(0, id === activeAgent, motion.matches));
       floors.forEach((floor) => {
         const id = floor.parent.userData.room;
         floor.material.emissive.set(id === step?.agent ? step.decision === 'denied' ? '#9c3522' : '#607119' : '#ae7338');

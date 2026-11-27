@@ -1,14 +1,19 @@
 import * as THREE from 'three';
 
-const desk = [0, .49];
-const rounds = [[-1.77, .73], [-1.77, 1.75], [1.55, 1.75], [1.55, .73]];
-const strideSpeed = 2.75;
-
 export function createActor(roomGroup, room, box) {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
   roomGroup.add(root);
+  root.position.set(0, .16, .49);
+  root.rotation.y = Math.PI;
+
+  const chair = '#76503b';
+  box(root, chair, [.57, .09, .52], [0, .41, -.05]);
+  box(root, chair, [.54, .29, .08], [0, .62, -.28]);
+  for (const x of [-.22, .22]) {
+    for (const z of [-.24, .14]) box(root, chair, [.065, .36, .065], [x, .18, z]);
+  }
 
   const shirt = { orchestrator: '#f4b571', content: '#9ab25f', market: '#c67b62', brand: '#b292bd' }[room.id];
   const trousers = '#342823';
@@ -31,57 +36,29 @@ export function createActor(roomGroup, room, box) {
     return pivot;
   }
 
-  const legs = [-1, 1].map((side) => {
-    const leg = limb(side * .115, .52, trousers, .43);
-    box(leg, '#251e1a', [.155, .105, .23], [0, -.42, .045]);
-    return leg;
-  });
+  for (const side of [-1, 1]) {
+    const x = side * .115;
+    box(body, trousers, [.15, .145, .34], [x, .48, .15]);
+    box(body, trousers, [.135, .32, .15], [x, .23, .28]);
+    box(body, '#251e1a', [.155, .105, .23], [x, .06, .33]);
+  }
   const arms = [-1, 1].map((side) => {
     const arm = limb(side * .285, .865, shirt, .245);
     box(arm, '#cc956d', [.12, .13, .13], [0, -.29, 0]);
     return arm;
   });
 
-  // Keep the patrol in front of the furniture and inside the room.
-  let waypoint = room.id === 'orchestrator' ? 0 : 2;
-  root.position.set(rounds[waypoint][0], .16, rounds[waypoint][1]);
-  let pause = .4;
+  for (const arm of arms) arm.rotation.x = -.6;
   let phase = 0;
 
   return {
     update(delta, working, reducedMotion) {
-      const [x, z] = working ? desk : rounds[waypoint];
-      const dx = x - root.position.x;
-      const dz = z - root.position.z;
-      const distance = Math.hypot(dx, dz);
-      const moving = !reducedMotion && distance > .025;
-      const atDesk = working && (!moving || reducedMotion);
-      if (moving) {
-        const advance = Math.min(distance, strideSpeed * delta);
-        root.position.x += dx / distance * advance;
-        root.position.z += dz / distance * advance;
-        const turn = Math.atan2(dx, dz) - root.rotation.y;
-        root.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, delta * 16);
-      } else if (atDesk) {
-        root.position.set(desk[0], .16, desk[1]);
-        root.rotation.y = Math.PI;
-      } else if (!reducedMotion) {
-        pause -= delta;
-        if (pause <= 0) {
-          waypoint = (waypoint + 1) % rounds.length;
-          pause = .65;
-        }
-      }
-
-      phase += reducedMotion ? 0 : delta * 13;
+      phase = working && !reducedMotion ? phase + delta * 13 : 0;
       const swing = Math.sin(phase);
-      body.position.y = moving ? Math.abs(swing) * .075 : 0;
-      body.rotation.x = atDesk ? .15 : 0;
-      head.rotation.x = atDesk ? .18 : 0;
-      legs[0].rotation.x = moving ? swing * .55 : 0;
-      legs[1].rotation.x = -legs[0].rotation.x;
-      arms[0].rotation.x = atDesk ? -1.16 + swing * .2 : -legs[0].rotation.x;
-      arms[1].rotation.x = atDesk ? -1.16 - swing * .2 : -legs[1].rotation.x;
+      body.rotation.x = working ? .09 : 0;
+      head.rotation.x = working ? .13 : 0;
+      arms[0].rotation.x = working ? -1.16 + swing * .14 : -.6;
+      arms[1].rotation.x = working ? -1.16 - swing * .14 : -.6;
     },
   };
 }
