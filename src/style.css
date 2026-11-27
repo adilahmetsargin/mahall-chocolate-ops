@@ -159,3 +159,19 @@ footer{border-top:1px solid var(--line);padding-block:18px;display:flex;justify-
     font-size: .8rem;
   }
 }
+
+/* A deep surround leaves the miniature's lighting visible at a glance. */
+.atelier-view {
+  height: clamp(360px, 55vw, 640px);
+  background: radial-gradient(ellipse at 49% 43%, #f6e8d2 0%, #e4c9a9 67%, #d5b493 100%);
+}
+
+.room-label {
+  border-radius: 6px;
+  border-color: #cfb79a;
+  box-shadow: 0 4px 12px #49301d24;
+}
+
+.room-label span {
+  text-align: left;
+}
