@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { createActor } from './atelier-actor.js';
 
 export const rooms = [
-  { id: 'orchestrator', title: 'Operasyon masası', x: -3.15, z: -2.55, color: '#6c777c', floor: '#d9dedb' },
-  { id: 'content', title: 'Çekim stüdyosu', x: 3.15, z: -2.55, color: '#6c7950', floor: '#d8ddbe' },
-  { id: 'market', title: 'Pazar tezgâhı', x: -3.15, z: 2.55, color: '#a65d49', floor: '#e6c0a9' },
-  { id: 'brand', title: 'Ambalaj atölyesi', x: 3.15, z: 2.55, color: '#826b83', floor: '#e3d1df' },
+  { id: 'orchestrator', title: 'Operations desk', x: -3.15, z: -2.55, color: '#6c777c', floor: '#d9dedb' },
+  { id: 'content', title: 'Film studio', x: 3.15, z: -2.55, color: '#6c7950', floor: '#d8ddbe' },
+  { id: 'market', title: 'Market stall', x: -3.15, z: 2.55, color: '#a65d49', floor: '#e6c0a9' },
+  { id: 'brand', title: 'Packaging studio', x: 3.15, z: 2.55, color: '#826b83', floor: '#e3d1df' },
 ];
 
 const cocoa = '#4b3025';

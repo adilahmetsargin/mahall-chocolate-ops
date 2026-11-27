@@ -1,8 +1,8 @@
 export const sampleCatalog = [
-  { id: 'pistachio', name: 'Antep fıstıklı çikolata', grams: 30, stock: 18, target: 40, costCents: 115, packagingCents: 25, priceCents: 400 },
-  { id: 'hazelnut', name: 'Fındıklı çikolata', grams: 80, stock: 8, target: 18, costCents: 265, packagingCents: 45, priceCents: 900 },
-  { id: 'almond', name: 'Bademli çikolata', grams: 30, stock: 10, target: 22, costCents: 95, packagingCents: 25, priceCents: 350 },
-  { id: 'salted-dark', name: 'Tuzlu bitter çikolata', grams: 80, stock: 12, target: 24, costCents: 225, packagingCents: 45, priceCents: 800 },
+  { id: 'pistachio', name: 'Pistachio Chocolate', grams: 30, stock: 18, target: 40, costCents: 115, packagingCents: 25, priceCents: 400 },
+  { id: 'hazelnut', name: 'Hazelnut Chocolate', grams: 80, stock: 8, target: 18, costCents: 265, packagingCents: 45, priceCents: 900 },
+  { id: 'almond', name: 'Almond Chocolate', grams: 30, stock: 10, target: 22, costCents: 95, packagingCents: 25, priceCents: 350 },
+  { id: 'salted-dark', name: 'Salted Dark Chocolate', grams: 80, stock: 12, target: 24, costCents: 225, packagingCents: 45, priceCents: 800 },
 ];
 
 const aliases = {
@@ -39,6 +39,6 @@ export function planMarket(products) {
   return {
     items,
     totalToMake: items.reduce((total, item) => total + item.make, 0),
-    checklist: ['Hedef adet kadar ambalaj ve ürün etiketi ayır.', 'Fiyat kartlarını ve ödeme ekipmanını hazırla.', 'Tezgâha çıkmadan önce ürünleri say ve taşıma kasalarını kontrol et.'],
+    checklist: ['Set aside enough packaging and labels for the target quantity.', 'Prepare price cards and payment equipment.', 'Count the products and check the transport crates before leaving.'],
   };
 }

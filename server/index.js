@@ -15,9 +15,28 @@ const latest = db.prepare('SELECT payload FROM tasks ORDER BY rowid DESC LIMIT 3
 
 db.exec('CREATE TABLE IF NOT EXISTS catalog (id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
 const seed = db.prepare('INSERT OR IGNORE INTO catalog VALUES (?, ?)');
-for (const product of sampleCatalog) seed.run(product.id, JSON.stringify(product));
 const readProduct = db.prepare('SELECT payload FROM catalog WHERE id = ?');
 const saveProduct = db.prepare('UPDATE catalog SET payload = ? WHERE id = ?');
+const previousSampleNames = {
+  pistachio: 'Antep fıstıklı çikolata',
+  hazelnut: 'Fındıklı çikolata',
+  almond: 'Bademli çikolata',
+  'salted-dark': 'Tuzlu bitter çikolata',
+};
+db.exec('BEGIN');
+try {
+  for (const sample of sampleCatalog) {
+    seed.run(sample.id, JSON.stringify(sample));
+    const current = JSON.parse(readProduct.get(sample.id).payload);
+    if (current.name === previousSampleNames[sample.id]) {
+      saveProduct.run(JSON.stringify({ ...current, name: sample.name }), sample.id);
+    }
+  }
+  db.exec('COMMIT');
+} catch (error) {
+  db.exec('ROLLBACK');
+  throw error;
+}
 const readCatalog = () => sampleCatalog.map(({ id }) => JSON.parse(readProduct.get(id).payload));
 
 const app = express();
@@ -29,15 +48,15 @@ app.get('/api/workspace', (_req, res) => {
 });
 app.put('/api/catalog/:id', (req, res) => {
   const row = readProduct.get(req.params.id);
-  if (!row) return res.status(404).json({ error: 'Ürün bulunamadı.' });
+  if (!row) return res.status(404).json({ error: 'Product not found.' });
   const product = catalogUpdate(JSON.parse(row.payload), req.body);
-  if (!product) return res.status(400).json({ error: 'Ürün alanlarını ve sayı aralıklarını kontrol et.' });
+  if (!product) return res.status(400).json({ error: 'Check the product fields and numeric ranges.' });
   saveProduct.run(JSON.stringify(product), product.id);
   return res.json(product);
 });
 app.post('/api/tasks', (req, res) => {
   const brief = typeof req.body?.brief === 'string' ? req.body.brief.trim() : '';
-  if (!brief || brief.length > 2000) return res.status(400).json({ error: 'Brief 1–2000 karakter arasında olmalı.' });
+  if (!brief || brief.length > 2000) return res.status(400).json({ error: 'The brief must be 1–2,000 characters long.' });
 
   const id = randomUUID();
   const createdAt = new Date().toISOString();
@@ -45,20 +64,20 @@ app.post('/api/tasks', (req, res) => {
   insert.run(id, createdAt, JSON.stringify(task));
   return res.status(201).json(task);
 });
-app.use('/api', (_req, res) => res.status(404).json({ error: 'API adresi bulunamadı.' }));
+app.use('/api', (_req, res) => res.status(404).json({ error: 'API route not found.' }));
 app.use(express.static(resolve('dist')));
 app.use((error, _req, res, _next) => {
   if (error.status === 400 || error.status === 413) {
-    return res.status(error.status).json({ error: 'Brief gönderimi geçersiz veya çok uzun.' });
+    return res.status(error.status).json({ error: 'The request body is invalid or too large.' });
   }
   console.error(error);
-  return res.status(500).json({ error: 'Görev kaydedilemedi.' });
+  return res.status(500).json({ error: 'The request could not be saved.' });
 });
 
 const port = Number(process.env.PORT || 3001);
 app.listen(port, '127.0.0.1', (error) => {
   if (error) {
-    console.error(`Yerel sunucu başlatılamadı (${error.code}): ${error.message}`);
+    console.error(`Unable to start the local server (${error.code}): ${error.message}`);
     db.close();
     process.exitCode = 1;
     return;

@@ -22,11 +22,11 @@ npm run build
 npm start
 ```
 
-Open [localhost:3001](http://127.0.0.1:3001). The Turkish-language UI opens with a sample catalog. Edit it in **Ürün kataloğu** and use **Görev konsolu** to try the example below. The atelier needs WebGL. The agent cards also provide keyboard access to agent details.
+Open [localhost:3001](http://127.0.0.1:3001). The app opens with a sample catalog. Edit it in **Product catalog** and use **Task console** to try the example below. The atelier needs WebGL. The agent cards also provide keyboard access to agent details.
 
-> Pazar için fıstıklı ve tuzlu bitter çikolataya üretim planı çıkar, bir etiket fikri ve 20 saniyelik bir Reel hazırla.
+> For the farmers market, create a prep plan for pistachio and salted dark chocolate, a label concept, and a 20-second Reel.
 
-The sample catalog yields **34 units to prepare** across the two products. Open **Gateway günlüğü** to see Orchestrator → Market & Sales → Brand & Creative → Content. Add “sıraya al” to the brief to see the publication attempt blocked.
+The sample catalog yields **34 units to prepare** across the two products. Open **Gateway log** to see Orchestrator → Market & Sales → Brand & Creative → Content. Add “schedule the Reel” to the brief to see the publication attempt blocked.
 
 For frontend development, run `npm run api` and `npm run dev` in separate terminals and keep the API on port 3001. To configure the built app, copy `.env.example` to `.env`. Run `npm test` to check routing, market calculations, handoffs, and policy decisions.
 
@@ -34,7 +34,7 @@ For frontend development, run `npm run api` and `npm run dev` in separate termin
 
 **React + Vite** renders the workspace. **Three.js** replays recorded task steps in the animated atelier. **Express** validates catalog edits, routes briefs with keyword rules, and checks specialist tool permissions through a deny-by-default gateway. **SQLite** stores the catalog and task results locally in `data/mahall.sqlite`. Saved results preserve the catalog values used at the time.
 
-Drafts are template-based in the demo. The sample catalog uses USD. Unit margin uses retail price minus product and packaging cost, divided by retail price. Overhead can be included in the entered product cost.
+The app and its template-based drafts are in English. Briefs can use supported English and Turkish keywords. Previously saved results retain their original language. The sample catalog uses USD. Unit margin uses retail price minus product and packaging cost, divided by retail price. Overhead can be included in the entered product cost.
 
 ## Milestones
 

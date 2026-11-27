@@ -30,5 +30,13 @@ test('runs a market, brand and content brief in order using the current catalog'
   assert.equal(result.marketPlan.items[1].make, 0);
   assert.equal(result.marketPlan.items[1].margin, null);
   assert.match(result.creative.copy, /Roasted Pistachio/);
-  assert.match(result.draft.handoff, /12 hazırlanacak/);
+  assert.match(result.draft.handoff, /12 to prepare/);
+});
+
+test('runs the English portfolio demo with a hyphenated duration', () => {
+  const result = runBrief('For the farmers market, create a prep plan for pistachio and salted dark chocolate, a label concept, and a 24-second Reel.');
+  assert.equal(result.marketPlan.totalToMake, 34);
+  assert.equal(result.draft.duration, 24);
+  assert.match(result.creative.copy, /Pistachio Chocolate/);
+  assert.match(result.draft.handoff, /22 to prepare/);
 });

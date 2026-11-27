@@ -7,9 +7,9 @@ import './style.css';
 const Atelier = lazy(() => import('./Atelier.jsx'));
 
 const examples = [
-  'Pazar için fıstıklı ve tuzlu bitter çikolataya üretim planı çıkar, bir etiket fikri ve 20 saniyelik bir Reel hazırla.',
-  '80 g tuzlu bitter bar için 15 saniyelik TikTok hazırla.',
-  'Fındıklı çikolata için bir YouTube Shorts taslağı yaz.',
+  'For the farmers market, create a prep plan for pistachio and salted dark chocolate, a label concept, and a 20-second Reel.',
+  'Create a 15-second TikTok for an 80 g salted dark chocolate bar.',
+  'Draft a YouTube Short for hazelnut chocolate.',
 ];
 
 async function api(path, options) {
@@ -28,7 +28,7 @@ function App() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api('/workspace').then(setWorkspace).catch(() => setError('Yerel API’ye ulaşılamadı. Sunucunun çalıştığını kontrol et.'));
+    api('/workspace').then(setWorkspace).catch(() => setError('Could not reach the local API. Check that the server is running.'));
   }, []);
 
   async function submit(event) {
@@ -72,43 +72,43 @@ function App() {
   return <>
     <header className="top"><div className="top-inner">
       <a className="wordmark" href="#overview"><span className="mark">M</span><span>MAHALL<small>CHOCOLATE</small></span></a>
-      <nav aria-label="Panel"><a href="#office">Ajan ofisi</a><a href="#console">Görev konsolu</a><a href="#audit">Gateway</a><a href="#catalog">Katalog</a></nav>
-      <span className="mode"><i /> Yerel demo</span>
+      <nav aria-label="Panel"><a href="#office">Agent office</a><a href="#console">Task console</a><a href="#audit">Gateway</a><a href="#catalog">Catalog</a></nav>
+      <span className="mode"><i /> Local demo</span>
     </div></header>
     <main id="overview">
       <section className="hero">
-        <div><p className="eyebrow">MAHALL CHOCOLATE / ÇALIŞMA ALANI</p><h1>Operasyon Stüdyosu<span>.</span></h1><p>Pazar hazırlığını, çikolata ambalajını ve telefonla çekeceğin kısa videoları tek brief’te planla.</p></div>
+        <div><p className="eyebrow">MAHALL CHOCOLATE / WORKSPACE</p><h1>Ops Studio<span>.</span></h1><p>Plan your market prep, chocolate packaging, and phone-shot videos from one brief.</p></div>
         <div className="hero-detail" aria-hidden="true"><div className="chocolate">{Array.from({ length: 9 }, (_, index) => <b key={index} />)}</div></div>
       </section>
       <section id="office" aria-labelledby="office-title">
-        <div className="section-head"><h2 id="office-title">Ajan ofisi</h2><span>{workspace.agents.filter((item) => item.active).length} ajan devrede</span></div>
-        <Suspense fallback={<p role="status">Atölye yükleniyor…</p>}>
+        <div className="section-head"><h2 id="office-title">Agent office</h2><span>{workspace.agents.filter((item) => item.active).length} agents enabled</span></div>
+        <Suspense fallback={<p role="status">Loading the atelier…</p>}>
           <Atelier agents={workspace.agents} selected={agent} onSelect={toggleAgent} task={task} />
         </Suspense>
         <div className="office">{workspace.agents.map((item) =>
           <button className="agent" key={item.id} type="button" aria-pressed={agent === item.id} onClick={() => toggleAgent(item.id)}>
-            <span className="agent-top"><span className="symbol" aria-hidden="true">{item.icon}</span><span className={item.active ? 'pill active' : 'pill'}>{item.active ? 'Devrede' : 'Planlandı'}</span></span>
+            <span className="agent-top"><span className="symbol" aria-hidden="true">{item.icon}</span><span className={item.active ? 'pill active' : 'pill'}>{item.active ? 'Enabled' : 'Planned'}</span></span>
             <strong>{item.name}</strong><span>{item.role}</span>
           </button>)}</div>
-        {chosenAgent && <div className="agent-detail"><strong>{chosenAgent.name}</strong><span>{chosenAgent.tools?.length ? 'İzinli işlem · ' + chosenAgent.tools.join(', ') : 'Araç izni yok.'}</span></div>}
+        {chosenAgent && <div className="agent-detail"><strong>{chosenAgent.name}</strong><span>{chosenAgent.tools?.length ? 'Permitted tools · ' + chosenAgent.tools.join(', ') : 'No permitted tools.'}</span></div>}
       </section>
       <div className="columns">
         <section id="console" className="panel">
-          <h2>Görev konsolu</h2>
+          <h2>Task console</h2>
           <form onSubmit={submit}>
-            <label htmlFor="brief">Görev brief’i</label>
-            <textarea id="brief" rows="3" maxLength={2000} value={brief} onChange={(event) => setBrief(event.target.value)} placeholder="Pazar planı, ambalaj fikri veya video taslağı iste…" />
-            <div className="form-row"><button className="primary" disabled={busy || !brief.trim()}>{busy ? 'Çalışıyor…' : 'Görevi çalıştır'}</button><span>API çağrısı yok</span></div>
+            <label htmlFor="brief">Task brief</label>
+            <textarea id="brief" rows="3" maxLength={2000} value={brief} onChange={(event) => setBrief(event.target.value)} placeholder="Ask for a market plan, packaging concept, or video draft…" />
+            <div className="form-row"><button className="primary" disabled={busy || !brief.trim()}>{busy ? 'Running…' : 'Run task'}</button><span>No external API calls</span></div>
           </form>
           {error && <p role="alert" className="error">{error}</p>}
-          <details className="examples" open={!task}><summary>Örnek brief’ler</summary>
+          <details className="examples" open={!task}><summary>Sample briefs</summary>
             {examples.map((example) => <button type="button" key={example} onClick={() => setBrief(example)}>{example}</button>)}
           </details>
-          {task?.deferred?.length > 0 && <p className="notice">Bu brief’in {task.deferred.map((id) => workspace.agents.find((item) => item.id === id)?.name ?? id).join(' ve ')} bölümü sonraki sürümde çalışacak.</p>}
-          {task?.publishRequested && <p className="notice">Yayın talebi Gateway tarafından engellendi.</p>}
+          {task?.deferred?.length > 0 && <p className="notice">This saved brief deferred {task.deferred.map((id) => workspace.agents.find((item) => item.id === id)?.name ?? id).join(' and ')}.</p>}
+          {task?.publishRequested && <p className="notice">The gateway blocked the publishing request.</p>}
           <TaskResults marketPlan={task?.marketPlan} creative={task?.creative} />
           {draft && <article className="draft" aria-live="polite">
-            <span className="eyebrow">{draft.platform} · {draft.duration} saniye</span><h3>{draft.title}</h3>
+            <span className="eyebrow">{draft.platform} · {draft.duration} seconds</span><h3>{draft.title}</h3>
             <blockquote>{draft.hook}</blockquote>
             {draft.handoff && <p className="muted">{draft.handoff}</p>}
             <ol>{draft.shots.map(([time, shot]) => <li key={time}><strong>{time}</strong><span>{shot}</span></li>)}</ol>
@@ -116,21 +116,21 @@ function App() {
           </article>}
         </section>
         <aside id="audit" className="panel audit">
-          <h2>Gateway günlüğü</h2>
-          <p className="muted">Seçili görevin işlem ve izin kararları.</p>
-          {task && <label>Görev geçmişi<select aria-label="Görev geçmişi" value={task.id} onChange={(event) => setSelected(event.target.value)}>
+          <h2>Gateway log</h2>
+          <p className="muted">Operations and permission decisions for the selected task.</p>
+          {task && <label>Task history<select aria-label="Task history" value={task.id} onChange={(event) => setSelected(event.target.value)}>
             {workspace.tasks.map((item) => <option value={item.id} key={item.id}>{item.brief.slice(0, 70)}</option>)}
           </select></label>}
           {task ? <ol className="trace">{task.trace.map((step, index) => <li key={index}>
-            <span className={'pill ' + step.decision}>{({ allowed: 'İzin verildi', denied: 'Engellendi', deferred: 'Ertelendi' })[step.decision]}</span>
+            <span className={'pill ' + step.decision}>{({ allowed: 'Allowed', denied: 'Blocked', deferred: 'Deferred' })[step.decision]}</span>
             <strong>{workspace.agents.find((item) => item.id === step.agent)?.name ?? step.agent}</strong>
             <code>{step.action}</code><p>{step.detail}</p>
-          </li>)}</ol> : <p className="empty">İlk brief çalıştığında işlem adımları burada görünür.</p>}
+          </li>)}</ol> : <p className="empty">Run a brief to see its activity here.</p>}
         </aside>
       </div>
       {workspace.catalog.length > 0 && <Catalog products={workspace.catalog} onSave={saveProduct} />}
     </main>
-    <footer>Mahall Chocolate <span>Operasyon Stüdyosu · Yerel prototip</span></footer>
+    <footer>Mahall Chocolate <span>Ops Studio · Local prototype</span></footer>
   </>;
 }
 
