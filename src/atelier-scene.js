@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createActor } from './atelier-actor.js';
 
 export const rooms = [
   { id: 'orchestrator', title: 'Operasyon masası', x: -3.15, z: -2.55, color: '#947660', floor: '#dac2a6' },
@@ -27,18 +28,8 @@ function table(group, x, z) {
   }
 }
 
-function figure(group, color, x, z) {
-  box(group, color, [.43, .45, .29], [x, .62, z]);
-  const head = new THREE.Mesh(new THREE.IcosahedronGeometry(.21, 1), new THREE.MeshStandardMaterial({ color: '#c9926d' }));
-  head.position.set(x, 1.04, z);
-  head.castShadow = true;
-  group.add(head);
-  for (const dx of [-.12, .12]) box(group, cocoa, [.15, .32, .17], [x + dx, .21, z]);
-}
-
 function furnish(group, room) {
   table(group, 0, -.43);
-  figure(group, room.color, -.85, .86);
 
   if (room.id === 'orchestrator') {
     box(group, cocoa, [.88, .56, .13], [-.45, 1.26, -.62]);
@@ -93,6 +84,7 @@ export function mountAtelier(host, selectRoom, positionLabels) {
   box(scene, '#dec19e', [13.05, .18, 10.65], [0, -.07, 0]);
 
   const floors = [];
+  const actors = new Map();
   for (const room of rooms) {
     const group = new THREE.Group();
     group.position.set(room.x, 0, room.z);
@@ -103,6 +95,9 @@ export function mountAtelier(host, selectRoom, positionLabels) {
     box(group, room.color, [.15, 1.38, 4.51], [-2.78, .79, .05]);
     box(group, cream, [5.45, .06, .09], [0, .24, 2.26]);
     furnish(group, room);
+    if (room.id === 'orchestrator' || room.id === 'content') {
+      actors.set(room.id, createActor(group, room, box));
+    }
   }
 
   function render() {
@@ -125,6 +120,25 @@ export function mountAtelier(host, selectRoom, positionLabels) {
   });
   observer.observe(host);
 
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let activeAgent;
+  let visible = false;
+  let lastFrame = 0;
+  function animate(now) {
+    if (!visible || motion.matches || document.hidden) {
+      lastFrame = 0;
+      return;
+    }
+    if (lastFrame && now - lastFrame < 30) return;
+    const delta = lastFrame ? Math.min((now - lastFrame) / 1000, .05) : 0;
+    lastFrame = now;
+    actors.forEach((actor, id) => actor.update(delta, id === activeAgent, false));
+    render();
+  }
+  const viewport = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
+  viewport.observe(host);
+  renderer.setAnimationLoop(animate);
+
   const ray = new THREE.Raycaster();
   function pick(event) {
     const bounds = renderer.domElement.getBoundingClientRect();
@@ -132,13 +146,21 @@ export function mountAtelier(host, selectRoom, positionLabels) {
       ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
       1 - ((event.clientY - bounds.top) / bounds.height) * 2,
     ), camera);
-    const hit = ray.intersectObjects(scene.children, true).find(({ object }) => object.parent.userData.room);
-    if (hit) selectRoom(hit.object.parent.userData.room);
+    for (const { object } of ray.intersectObjects(scene.children, true)) {
+      let group = object;
+      while (group && !group.userData.room) group = group.parent;
+      if (group) {
+        selectRoom(group.userData.room);
+        return;
+      }
+    }
   }
   renderer.domElement.addEventListener('click', pick);
 
   return {
-    highlight(selected, step) {
+    highlight(selected, step, working) {
+      activeAgent = working && step?.decision === 'allowed' ? step.agent : undefined;
+      if (motion.matches) actors.forEach((actor, id) => actor.update(0, id === activeAgent, true));
       floors.forEach((floor) => {
         const id = floor.parent.userData.room;
         floor.material.emissive.set(id === step?.agent ? step.decision === 'denied' ? '#9c3522' : '#607119' : '#ae7338');
@@ -148,6 +170,8 @@ export function mountAtelier(host, selectRoom, positionLabels) {
     },
     dispose() {
       observer.disconnect();
+      viewport.disconnect();
+      renderer.setAnimationLoop(null);
       renderer.domElement.removeEventListener('click', pick);
       scene.traverse((object) => {
         object.geometry?.dispose();

@@ -28,7 +28,7 @@ Run `npm test` to verify routing and publishing denial.
 
 ## Interactive 3D atelier
 
-Select a room or its label to inspect the agent. Running a brief or selecting a previous task highlights its recorded steps in order. Use “Akışı yeniden oynat” to replay them. The agent cards remain available when WebGL is unavailable.
+Select a room or its label to inspect the agent. The two enabled agents patrol their rooms. During trace playback, the agent walks to its workstation and works until its recorded step ends. Running a brief or selecting a previous task starts playback. Use “Akışı yeniden oynat” to replay them. The agent cards remain available when WebGL is unavailable.
 
 The four rooms use procedural Three.js geometry with an orthographic camera. The atelier reads the existing task trace from the local API.
 

@@ -14,6 +14,8 @@ export default function Atelier({ agents, selected, onSelect, task }) {
   const currentIndex = progress?.taskId === task?.id ? progress?.index ?? 0 : 0;
   const trace = task?.trace ?? [];
   const step = trace[currentIndex];
+  const playing = Boolean(step) && (progress?.taskId !== task?.id || progress.playing);
+  const working = playing && step.decision === 'allowed';
 
   useEffect(() => { select.current = onSelect; }, [onSelect]);
 
@@ -33,20 +35,28 @@ export default function Atelier({ agents, selected, onSelect, task }) {
 
   useEffect(() => {
     setProgress(null);
-    const count = task?.trace.length ?? 0;
-    if (count < 2) return;
+    if (!task?.trace.length) return;
     let index = 0;
-    const timer = window.setInterval(() => {
-      index += 1;
-      setProgress({ taskId: task.id, index });
-      if (index === count - 1) window.clearInterval(timer);
-    }, 950);
-    return () => window.clearInterval(timer);
+    let timer;
+    function playStep() {
+      const duration = task.trace[index].decision === 'allowed' ? 3200 : 1300;
+      timer = window.setTimeout(() => {
+        if (index === task.trace.length - 1) {
+          setProgress({ taskId: task.id, index, playing: false });
+          return;
+        }
+        index += 1;
+        setProgress({ taskId: task.id, index, playing: true });
+        playStep();
+      }, duration);
+    }
+    playStep();
+    return () => window.clearTimeout(timer);
   }, [task, replay]);
 
   useEffect(() => {
-    scene.current?.highlight(selected, step);
-  }, [selected, step]);
+    scene.current?.highlight(selected, step, working);
+  }, [selected, step, working]);
 
   return <div className="atelier">
     <div className="atelier-view">
@@ -57,13 +67,13 @@ export default function Atelier({ agents, selected, onSelect, task }) {
         return <button type="button" key={room.id} className="room-label" style={labels[room.id]}
           aria-pressed={selected === room.id} onClick={() => onSelect(room.id)}>
           {room.title}
-          <span>{step?.agent === room.id ? decisions[step.decision] : agent?.active ? 'Devrede' : 'Planlandı'}</span>
+          <span>{playing && step.agent === room.id ? working ? 'Görev başında' : decisions[step.decision] : agent?.active ? 'Devrede' : 'Planlandı'}</span>
         </button>;
       })}
     </div>
     <div className="atelier-strip">
       <span role="status">{step
-        ? `${currentIndex + 1}/${trace.length} · ${agents.find(({ id }) => id === step.agent)?.name ?? step.agent} · ${decisions[step.decision]}`
+        ? `${currentIndex + 1}/${trace.length} · ${agents.find(({ id }) => id === step.agent)?.name ?? step.agent} · ${decisions[step.decision]}${playing ? '' : ' · Oynatma tamamlandı'}`
         : 'Görev çalıştırdığında adımlar burada görünür.'}</span>
       {step && <button type="button" onClick={() => { setProgress(null); setReplay((value) => value + 1); }}>Akışı yeniden oynat</button>}
     </div>
