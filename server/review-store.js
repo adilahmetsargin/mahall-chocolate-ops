@@ -1,3 +1,4 @@
+import { translate } from '../shared/messages.js';
 import { randomUUID } from 'node:crypto';
 
 export function openReviewStore(db, gatewayStore, { readProduct, saveProduct }) {
@@ -69,7 +70,7 @@ export function openReviewStore(db, gatewayStore, { readProduct, saveProduct }) 
       if (!subjects.length) return;
       putContext({
         ...current, lastProductId: task.focusProductId ?? current.lastProductId,
-        recent: [...current.recent, { taskId: task.id, subject: subjects.join(', '), brief: task.brief.slice(0, 150) }].slice(-5),
+        recent: [...current.recent, { taskId: task.id, subject: subjects.map((subject) => translate(task.language, subject)).join(', '), brief: task.brief.slice(0, 150) }].slice(-5),
       });
     },
     manageContext(action) {

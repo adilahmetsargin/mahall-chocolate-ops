@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
+import { useI18n, LanguageProvider } from './i18n.jsx';
 import { createRoot } from 'react-dom/client';
 import Catalog from './Catalog.jsx';
 import TaskResults from './TaskResults.jsx';
@@ -27,6 +28,7 @@ async function api(path, options) {
 }
 
 function App() {
+  const { t, language, setLanguage } = useI18n();
   const [workspace, setWorkspace] = useState({ gateway: null, tasks: [], catalog: [] });
   const [selected, setSelected] = useState(null);
   const [agent, setAgent] = useState(null);
@@ -62,7 +64,7 @@ function App() {
       const task = await api('/tasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ brief, simulate429Agent: simulate429Agent || null }),
+        body: JSON.stringify({ brief, language, simulate429Agent: simulate429Agent || null }),
       });
       setWorkspace((current) => ({ ...current, tasks: [task, ...current.tasks].slice(0, 30) }));
       setSelected(task.id);
@@ -149,57 +151,62 @@ function App() {
   return <>
     <header className="top"><div className="top-inner">
       <a className="wordmark" href="#overview"><span className="mark">M</span><span>MAHALL<small>CHOCOLATE</small></span></a>
-      <nav aria-label="Panel"><a href="#media">Media Studio</a><a href="#office">Agent office</a><a href="#console">Task console</a><a href="#gateway">Gateway</a>{workspace.approvals && <a href="#approvals">Approvals</a>}<a href="#catalog">Catalog</a></nav>
-      <span className="mode"><i /> Local demo</span>
+      <nav aria-label={t("Panel")}><a href="#media">{t("Media Studio")}</a><a href="#office">{t("Agent office")}</a><a href="#console">{t("Task console")}</a><a href="#gateway">{t("Gateway")}</a>{workspace.approvals && <a href="#approvals">{t("Approvals")}</a>}<a href="#catalog">{t("Catalog")}</a></nav>
+      <div className="header-settings">
+        <span className="mode"><i />{t("Local demo")}</span>
+        <select aria-label={t("Language")} value={language} onChange={(event) => setLanguage(event.target.value)}>
+          <option value="en" lang="en">English</option><option value="tr" lang="tr">Türkçe</option>
+        </select>
+      </div>
     </div></header>
     <main id="overview">
       <section className="hero">
-        <div><p className="eyebrow">MAHALL CHOCOLATE / WORKSPACE</p><h1>Ops Studio<span>.</span></h1><p>Plan your market prep, chocolate packaging, and phone-shot videos from one brief.</p></div>
+        <div><p className="eyebrow">{t("MAHALL CHOCOLATE / WORKSPACE")}</p><h1>{t("Ops Studio")}<span>.</span></h1><p>{t("Plan your market prep, chocolate packaging, and phone-shot videos from one brief.")}</p></div>
         <div className="hero-detail" aria-hidden="true"><div className="chocolate">{Array.from({ length: 9 }, (_, index) => <b key={index} />)}</div></div>
       </section>
       <MediaStudio />
       <section id="office" aria-labelledby="office-title">
-        <div className="section-head"><h2 id="office-title">Agent office</h2><span>{agents.filter((item) => item.active).length} agents enabled</span></div>
-        <Suspense fallback={<p role="status">Loading the atelier…</p>}>
+        <div className="section-head"><h2 id="office-title">{t("Agent office")}</h2><span>{t("{count} agents enabled", { count: agents.filter((item) => item.active).length })}</span></div>
+        <Suspense fallback={<p role="status">{t("Loading the atelier…")}</p>}>
           <Atelier agents={agents} selected={agent} onSelect={toggleAgent} task={task} />
         </Suspense>
         <div className="office">{agents.map((item) =>
           <button className="agent" key={item.id} type="button" aria-pressed={agent === item.id} onClick={() => toggleAgent(item.id)}>
-            <span className="agent-top"><span className="symbol" aria-hidden="true">{item.icon}</span><span className={item.active ? 'pill active' : 'pill'}>{item.active ? 'Enabled' : 'Planned'}</span></span>
-            <strong>{item.name}</strong><span>{item.role}</span>
+            <span className="agent-top"><span className="symbol" aria-hidden="true">{item.icon}</span><span className={item.active ? 'pill active' : 'pill'}>{item.active ? t('Enabled') : t('Planned')}</span></span>
+            <strong>{t(item.name)}</strong><span>{t(item.role)}</span>
           </button>)}</div>
         {chosenAgent && workspace.gateway && <AgentProfile key={chosenAgent.id} profile={chosenAgent} models={workspace.gateway.models} onSave={saveAgent} />}
       </section>
       <div className="columns">
         <section id="console" className="panel">
-          <h2>Task console</h2>
-          {staleBackend && <p className="notice" role="status">Gateway requires the updated local API. Stop the API server, restart it from the project folder, and reload this page.</p>}
-          {gatewayError && <p className="notice" role="status">{gatewayError}</p>}
+          <h2>{t("Task console")}</h2>
+          {staleBackend && <p className="notice" role="status">{t("Gateway requires the updated local API. Stop the API server, restart it from the project folder, and reload this page.")}</p>}
+          {gatewayError && <p className="notice" role="status">{t(gatewayError)}</p>}
           <form onSubmit={submit}>
-            <label htmlFor="brief">Task brief</label>
-            <textarea id="brief" rows="3" maxLength={2000} value={brief} onChange={(event) => setBrief(event.target.value)} placeholder="Ask for a market plan, packaging concept, or video draft…" />
+            <label htmlFor="brief">{t("Task brief")}</label>
+            <textarea id="brief" rows="3" maxLength={2000} value={brief} onChange={(event) => setBrief(event.target.value)} placeholder={t("Ask for a market plan, packaging concept, or video draft…")} />
             {workspace.gateway && <details className="gateway-simulation">
-              <summary>Demo controls</summary>
-              <label>Simulate primary model HTTP 429<select value={simulate429Agent} onChange={(event) => setSimulate429Agent(event.target.value)}>
-                <option value="">Off</option>
-                {agents.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}
+              <summary>{t("Demo controls")}</summary>
+              <label>{t("Simulate primary model HTTP 429")}<select value={simulate429Agent} onChange={(event) => setSimulate429Agent(event.target.value)}>
+                <option value="">{t("Off")}</option>
+                {agents.map(({ id, name }) => <option value={id} key={id}>{t(name)}</option>)}
               </select></label>
             </details>}
-            <div className="form-row"><button className="primary" disabled={busy || !brief.trim()}>{busy ? 'Running…' : 'Run task'}</button><span>No external API calls</span></div>
+            <div className="form-row"><button className="primary" disabled={busy || !brief.trim()}>{busy ? t('Running…') : t('Run task')}</button><span>{t("No external API calls")}</span></div>
           </form>
           {workspace.context && <Conversation context={workspace.context} onManage={manageContext} />}
-          {error && <p role="alert" className="error">{error}</p>}
-          <details className="examples" open={!task}><summary>Sample briefs</summary>
-            {examples.map((example) => <button type="button" key={example} onClick={() => setBrief(example)}>{example}</button>)}
+          {error && <p role="alert" className="error">{t(error)}</p>}
+          <details className="examples" open={!task}><summary>{t("Sample briefs")}</summary>
+            {examples.map((example) => <button type="button" key={example} onClick={() => setBrief(t(example))}>{t(example)}</button>)}
           </details>
-          {task?.deferred?.length > 0 && <p className="notice">This saved brief deferred {task.deferred.map((id) => agents.find((item) => item.id === id)?.name ?? id).join(' and ')}.</p>}
-          {task?.approvalIds?.length > 0 && <p className="notice"><a href="#approvals">Review this task’s approval requests</a></p>}
+          {task?.deferred?.length > 0 && <p className="notice">{t("This saved brief deferred {agents}.", { agents: task.deferred.map((id) => t(agents.find((item) => item.id === id)?.name ?? id)).join(", ") })}</p>}
+          {task?.approvalIds?.length > 0 && <p className="notice"><a href="#approvals">{t("Review this task’s approval requests")}</a></p>}
           {task?.publishRequested && !task.trace.some(({ decision, action }) => decision === 'pending_approval' && action === 'schedule_post')
-            && <p className="notice">The gateway blocked the publishing request.</p>}
-          {task?.trace.some(({ decision, action }) => decision === 'denied' && action !== 'schedule_post') && <p className="notice">The gateway blocked one or more task steps. Open the task trace for details.</p>}
+            && <p className="notice">{t("The gateway blocked the publishing request.")}</p>}
+          {task?.trace.some(({ decision, action }) => decision === 'denied' && action !== 'schedule_post') && <p className="notice">{t("The gateway blocked one or more task steps. Open the task trace for details.")}</p>}
           <TaskResults marketPlan={task?.marketPlan} creative={task?.creative} />
-          {draft && <article className="draft" aria-live="polite">
-            <span className="eyebrow">{draft.platform} · {draft.duration} seconds</span><h3>{draft.title}</h3>
+          {draft && <article className="draft" lang={task.language ?? "en"} aria-live="polite">
+            <span className="eyebrow">{draft.platform} · {t("{count} seconds", { count: draft.duration })}</span><h3>{draft.title}</h3>
             <blockquote>{draft.hook}</blockquote>
             {draft.handoff && <p className="muted">{draft.handoff}</p>}
             <ol>{draft.shots.map(([time, shot]) => <li key={time}><strong>{time}</strong><span>{shot}</span></li>)}</ol>
@@ -207,25 +214,25 @@ function App() {
           </article>}
         </section>
         <aside id="audit" className="panel audit">
-          <h2>Task trace</h2>
-          <p className="muted">Operations and permission decisions for the selected task.</p>
-          {workspace.tasks.length > 0 && <label>Task history<select aria-label="Task history" value={task?.id ?? ''} onChange={(event) => setSelected(event.target.value)}>
-            {!task && <option value="">Select a saved task</option>}
+          <h2>{t("Task trace")}</h2>
+          <p className="muted">{t("Operations and permission decisions for the selected task.")}</p>
+          {workspace.tasks.length > 0 && <label>{t("Task history")}<select aria-label={t("Task history")} value={task?.id ?? ''} onChange={(event) => setSelected(event.target.value)}>
+            {!task && <option value="">{t("Select a saved task")}</option>}
             {workspace.tasks.map((item) => <option value={item.id} key={item.id}>{item.brief.slice(0, 70)}</option>)}
           </select></label>}
           {task ? <ol className="trace">{task.trace.map((step, index) => <li key={index}>
-            <span className={'pill ' + step.decision}>{step.fallback && step.decision === 'allowed' ? 'Fallback' : decisions[step.decision]}</span>
-            <strong>{agents.find((item) => item.id === step.agent)?.name ?? step.agent}</strong>
-            <code>{step.action}</code><p>{step.detail}{step.model && ` · ${step.model}`}</p>
-          </li>)}</ol> : <p className="empty">Run a brief to see its activity here.</p>}
+            <span className={'pill ' + step.decision}>{step.fallback && step.decision === 'allowed' ? t('Fallback') : t(decisions[step.decision])}</span>
+            <strong>{t(agents.find((item) => item.id === step.agent)?.name ?? step.agent)}</strong>
+            <code>{step.action}</code><p>{t(step.detail)}{step.model && ` · ${step.model}`}</p>
+          </li>)}</ol> : <p className="empty">{t("Run a brief to see its activity here.")}</p>}
         </aside>
       </div>
       {workspace.approvals && <ApprovalQueue approvals={workspace.approvals} onDecide={decideApproval} />}
       <GatewayMonitor gateway={workspace.gateway} onTask={setSelected} visibleTasks={workspace.tasks} onRefresh={refreshGateway} />
       {workspace.catalog.length > 0 && <Catalog products={workspace.catalog} onSave={saveProduct} />}
     </main>
-    <footer>Mahall Chocolate <span>Ops Studio · Local prototype</span></footer>
+    <footer>Mahall Chocolate <span>{t("Ops Studio · Local prototype")}</span></footer>
   </>;
 }
 
-createRoot(document.getElementById('root')).render(<App />);
+createRoot(document.getElementById('root')).render(<LanguageProvider><App /></LanguageProvider>);

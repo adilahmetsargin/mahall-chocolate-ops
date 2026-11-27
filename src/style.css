@@ -245,3 +245,7 @@ footer{border-top:1px solid var(--line);padding-block:18px;display:flex;justify-
 .conversation { margin-top: 14px; padding: 9px 0; border-top: 1px solid var(--line); }
 .context-summary { white-space: pre-wrap; overflow-wrap: anywhere; }
 .notice a { text-decoration: underline; }
+
+.header-settings { display: flex; align-items: center; gap: 12px; }
+.header-settings select { width: auto; margin: 0; padding: 5px 8px; font-size: .87rem; }
+@media (max-width: 880px) { .top-inner nav { gap: 10px; flex-wrap: wrap; } }

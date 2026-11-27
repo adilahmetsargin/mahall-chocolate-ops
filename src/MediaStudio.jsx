@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useI18n } from './i18n.jsx';
 
 const uploadTypes = '.mp4,.mov,.webm,.jpg,.jpeg,.png,.webp';
 const photoTypes = '.jpg,.jpeg,.png,.webp';
@@ -25,6 +26,7 @@ function isPhoto(file) {
 }
 
 export default function MediaStudio() {
+  const { t } = useI18n();
   const [clips, setClips] = useState([]);
   const [photo, setPhoto] = useState(null);
   const [focus, setFocus] = useState(null);
@@ -122,14 +124,15 @@ export default function MediaStudio() {
 
   const objectPosition = `${x}% ${y}%`;
   return <section className="panel studio" id="media" aria-labelledby="media-title">
-    <h2 id="media-title">Media Studio</h2>
-    <p>Turn phone footage into a vertical Reel, a cover, and a feed photo.</p>
-    {available === false && <p className="notice" role="status">The local media engine is unavailable. Install FFmpeg and FFprobe, then restart the server.</p>}
+    <h2 id="media-title">{t("Media Studio")}</h2>
+    <p>{t("Turn phone footage into a vertical Reel, a cover, and a feed photo.")}</p>
+    <p className="muted">{t("Each render creates one Reel from your timeline in order. You can choose the clips and trim points.")}</p>
+    {available === false && <p className="notice" role="status">{t("The local media engine is unavailable. Install FFmpeg and FFprobe, then restart the server.")}</p>}
     <div className="studio-layout">
       <form onSubmit={run} className="studio-editor">
         <fieldset disabled={busy}>
-          <label>Add clips or photos <input type="file" multiple accept={uploadTypes} onChange={addFiles} /></label>
-          <label>Cover photo (optional) <input type="file" accept={photoTypes} onChange={(event) => {
+          <label>{t("Add clips or photos")}<input type="file" multiple accept={uploadTypes} onChange={addFiles} /></label>
+          <label>{t("Cover photo (optional)")}<input type="file" accept={photoTypes} onChange={(event) => {
             const file = event.target.files[0];
             event.target.value = '';
             if (!file) return;
@@ -143,53 +146,53 @@ export default function MediaStudio() {
           }} /></label>
           {photo && <div className="studio-buttons">
             <button type="button" onClick={() => setFocus('photo')}>{photo.name}</button>
-            <button type="button" onClick={() => setPhoto(null)}>Remove cover photo</button>
+            <button type="button" onClick={() => setPhoto(null)}>{t("Remove cover photo")}</button>
           </div>}
-          {clips.length > 0 && <ol className="studio-timeline" aria-label="Clip order">
+          {clips.length > 0 && <ol className="studio-timeline" aria-label={t("Clip order")}>
             {clips.map(({ id, file, start, end }, index) => <li key={id}>
               <div className="studio-buttons">
                 <button type="button" aria-pressed={previewFile === file} onClick={() => setFocus(id)}>{index + 1}. {file.name}</button>
-                <button type="button" aria-label={`Move ${file.name} earlier`} disabled={index === 0} onClick={() => move(index, -1)}>Earlier</button>
-                <button type="button" aria-label={`Move ${file.name} later`} disabled={index === clips.length - 1} onClick={() => move(index, 1)}>Later</button>
-                <button type="button" aria-label={`Remove ${file.name}`} onClick={() => setClips(clips.filter((clip) => clip.id !== id))}>Remove</button>
+                <button type="button" aria-label={t("Move {file} earlier", { file: file.name })} disabled={index === 0} onClick={() => move(index, -1)}>{t("Earlier")}</button>
+                <button type="button" aria-label={t("Move {file} later", { file: file.name })} disabled={index === clips.length - 1} onClick={() => move(index, 1)}>{t("Later")}</button>
+                <button type="button" aria-label={t("Remove {file}", { file: file.name })} onClick={() => setClips(clips.filter((clip) => clip.id !== id))}>{t("Remove")}</button>
               </div>
               {!isPhoto(file) && <div className="studio-fields">
-                <label>Start (sec)<input type="number" step=".01" min="0" max="3600" value={start} required onChange={(event) => trim(id, 'start', event.target.value)} /></label>
-                <label>End (sec)<input type="number" step=".01" min="0" max="3600" value={end} placeholder="End of clip" onChange={(event) => trim(id, 'end', event.target.value)} /></label>
+                <label>{t("Start (sec)")}<input type="number" step=".01" min="0" max="3600" value={start} required onChange={(event) => trim(id, 'start', event.target.value)} /></label>
+                <label>{t("End (sec)")}<input type="number" step=".01" min="0" max="3600" value={end} placeholder={t("End of clip")} onChange={(event) => trim(id, 'end', event.target.value)} /></label>
               </div>}
             </li>)}
           </ol>}
           <div className="studio-fields">
-            <label>Target length (sec)<input type="number" min="3" max="60" value={duration} required onChange={(event) => setDuration(event.target.value)} /></label>
-            <label>Cover frame (sec)<input type="number" min="0" max="60" step=".1" value={cover} disabled={hasPhoto} placeholder={hasPhoto ? 'Uses a photo' : 'Middle of Reel'} onChange={(event) => setCover(event.target.value)} /></label>
+            <label>{t("Target length (sec)")}<input type="number" min="3" max="60" value={duration} required onChange={(event) => setDuration(event.target.value)} /></label>
+            <label>{t("Cover frame (sec)")}<input type="number" min="0" max="60" step=".1" value={cover} disabled={hasPhoto} placeholder={hasPhoto ? t('Uses a photo') : t('Middle of Reel')} onChange={(event) => setCover(event.target.value)} /></label>
           </div>
-          <label>Text overlay (optional)<input value={title} maxLength={70} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Pistachio Chocolate" /></label>
+          <label>{t("Text overlay (optional)")}<input value={title} maxLength={70} onChange={(event) => setTitle(event.target.value)} placeholder={t("e.g. Pistachio Chocolate")} /></label>
           <div className="studio-fields">
-            <label>Horizontal crop <input type="range" min="0" max="100" value={x} onChange={(event) => setX(Number(event.target.value))} /></label>
-            <label>Vertical crop <input type="range" min="0" max="100" value={y} onChange={(event) => setY(Number(event.target.value))} /></label>
+            <label>{t("Horizontal crop")}<input type="range" min="0" max="100" value={x} onChange={(event) => setX(Number(event.target.value))} /></label>
+            <label>{t("Vertical crop")}<input type="range" min="0" max="100" value={y} onChange={(event) => setY(Number(event.target.value))} /></label>
           </div>
-          <button className="primary" disabled={available === false || (!clips.length && !photo)}>{busy ? 'Rendering…' : 'Render exports'}</button>
+          <button className="primary" disabled={available === false || (!clips.length && !photo)}>{busy ? t('Rendering…') : t('Render exports')}</button>
         </fieldset>
-        {busy && <p role="status" className="muted">Uploading and rendering locally. Keep this tab open.</p>}
-        {notice && <p role="alert" className="error">{notice}</p>}
+        {busy && <p role="status" className="muted">{t("Uploading and rendering locally. Keep this tab open.")}</p>}
+        {notice && <p role="alert" className="error">{t(notice)}</p>}
       </form>
-      <aside className="studio-preview" aria-label="Crop preview">
+      <aside className="studio-preview" aria-label={t("Crop preview")}>
         <div className="studio-frame">
           {preview && previewFile ? isPhoto(previewFile)
-            ? <img src={preview} alt="Source crop preview" style={{ objectPosition }} />
-            : <video key={preview} src={preview} controls playsInline preload="metadata" aria-label="Source crop preview" style={{ objectPosition }} />
-            : <span>9:16 preview</span>}
+            ? <img src={preview} alt={t("Source crop preview")} style={{ objectPosition }} />
+            : <video key={preview} src={preview} controls playsInline preload="metadata" aria-label={t("Source crop preview")} style={{ objectPosition }} />
+            : <span>{t("9:16 preview")}</span>}
           {preview && title && <span className="studio-overlay">{title}</span>}
         </div>
-        <p className="muted">Source preview · crop applies to all exports</p>
+        <p className="muted">{t("Source preview · crop applies to all exports")}</p>
       </aside>
     </div>
     {results.map(({ id, files, duration: seconds }) => <article className="studio-result" key={id}>
-      <div className="form-row"><h3>Exports · {seconds} sec</h3><button type="button" onClick={() => deleteExport(id)}>Delete local files</button></div>
+      <div className="form-row"><h3>{t("Exports · {seconds} sec", { seconds })}</h3><button type="button" onClick={() => deleteExport(id)}>{t("Delete local files")}</button></div>
       <div className="studio-downloads">
         {files.map(({ name, url }) => <div key={name}>
-          {name === 'reel.mp4' ? <video controls playsInline preload="metadata" src={url} aria-label={names[name]} /> : <img src={url} alt={names[name]} />}
-          <a href={url + '?download=1'} download={name}>Download {names[name]}</a>
+          {name === 'reel.mp4' ? <video controls playsInline preload="metadata" src={url} aria-label={t(names[name])} /> : <img src={url} alt={t(names[name])} />}
+          <a href={url + '?download=1'} download={name}>{t("Download {name}", { name: t(names[name]) })}</a>
         </div>)}
       </div>
     </article>)}

@@ -13,7 +13,7 @@ const aliases = {
 };
 
 export function catalogSelection(catalog, input) {
-  return catalog.filter((product) => input.includes(product.name.toLocaleLowerCase('tr')) || aliases[product.id]?.test(input));
+  return catalog.filter((product) => input.includes(product.name.toLowerCase().replaceAll('\u0307', '')) || aliases[product.id]?.test(input));
 }
 
 export function catalogUpdate(current, body) {

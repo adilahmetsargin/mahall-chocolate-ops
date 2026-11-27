@@ -16,10 +16,10 @@ function fixture(t) {
     readProduct: (id) => catalog.get(id),
     saveProduct: (item) => { writes += 1; catalog.set(item.id, item); },
   });
-  function run(brief, id) {
+  function run(brief, id, language = "en") {
     return gateway.forTask(id, new Date(), null, (policy) => {
       const context = review.context();
-      const { requests, ...result } = runBrief(brief, [...catalog.values()], policy, context);
+      const { requests, ...result } = runBrief(brief, [...catalog.values()], policy, context, language);
       const approvalIds = requests.map(({ action, payload }) => review.request(id, action, payload).id);
       review.remember({ id, brief, approvalIds, ...result }, context);
       return { ...result, approvalIds };
@@ -64,4 +64,15 @@ test('the gateway blocks approval requests without an authorized draft or an exa
   gateway.update('content', { ...profile, tools: [] });
   assert.deepEqual(run('Draft and schedule a Reel.', 'draft').approvalIds, []);
   assert.deepEqual(run('Set the price of pistachio and almond chocolate to $7.', 'price').approvalIds, []);
+});
+
+test('Turkish tasks render matching templates and accept comma-decimal price requests', (t) => {
+  const { review, run } = fixture(t);
+  const draft = run('Fıstıklı çikolata için 15 saniyelik Reel hazırla.', 'localized-reel', 'tr').draft;
+  assert.equal(draft.duration, 15);
+  assert.match(draft.hook, /kırılma sesini/);
+  assert.match(draft.title, /Fıstıklı Çikolata/);
+  assert.match(draft.shots[0][0], / sn$/);
+  const [id] = run('Fıstıklı çikolatanın fiyatını 5,50 dolara ayarla.', 'localized-price', 'tr').approvalIds;
+  assert.equal(review.list().find((approval) => approval.id === id)?.payload.newPriceCents, 550);
 });

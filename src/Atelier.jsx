@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useI18n } from './i18n.jsx';
 import { rooms, mountAtelier } from './atelier-scene.js';
 
 import { decisions } from './Gateway.jsx';
 
 export default function Atelier({ agents, selected, onSelect, task }) {
+  const { t } = useI18n();
   const host = useRef(null);
   const scene = useRef(null);
   const select = useRef(onSelect);
@@ -61,21 +63,21 @@ export default function Atelier({ agents, selected, onSelect, task }) {
   return <div className="atelier">
     <div className="atelier-view">
       <div className="atelier-canvas" ref={host} />
-      {unavailable && <p className="atelier-fallback">3D view is unavailable. Select an agent using the cards below.</p>}
+      {unavailable && <p className="atelier-fallback">{t("3D view is unavailable. Select an agent using the cards below.")}</p>}
       {labels && rooms.map((room) => {
         const agent = agents.find(({ id }) => id === room.id);
         return <button type="button" key={room.id} className="room-label" style={labels[room.id]}
           aria-pressed={selected === room.id} onClick={() => onSelect(room.id)}>
-          {room.title}
-          <span>{playing && step.agent === room.id ? working ? 'Working' : decisions[step.decision] : agent?.active ? 'Enabled' : 'Planned'}</span>
+          {t(room.title)}
+          <span>{playing && step.agent === room.id ? working ? t('Working') : t(decisions[step.decision]) : agent?.active ? t('Enabled') : t('Planned')}</span>
         </button>;
       })}
     </div>
     <div className="atelier-strip">
       <span role="status">{step
-        ? `${currentIndex + 1}/${trace.length} · ${agents.find(({ id }) => id === step.agent)?.name ?? step.agent} · ${decisions[step.decision]}${playing ? '' : ' · Playback complete'}`
-        : 'Run a task to see its steps here.'}</span>
-      {step && <button type="button" onClick={() => { setProgress(null); setReplay((value) => value + 1); }}>Replay task</button>}
+        ? `${currentIndex + 1}/${trace.length} · ${t(agents.find(({ id }) => id === step.agent)?.name ?? step.agent)} · ${t(decisions[step.decision])}${playing ? '' : ` · ${t('Playback complete')}`}`
+        : t('Run a task to see its steps here.')}</span>
+      {step && <button type="button" onClick={() => { setProgress(null); setReplay((value) => value + 1); }}>{t("Replay task")}</button>}
     </div>
   </div>;
 }

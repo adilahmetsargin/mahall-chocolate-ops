@@ -99,9 +99,10 @@ app.post('/api/tasks', (req, res) => {
   const now = new Date();
   const task = gatewayStore.forTask(id, now, simulate429Agent, (gateway) => {
     const context = reviewStore.context();
-    const { requests, ...output } = runBrief(brief, readCatalog(), gateway, context);
+    const language = req.body?.language === 'tr' ? 'tr' : 'en';
+    const { requests, ...output } = runBrief(brief, readCatalog(), gateway, context, language);
     const approvalIds = requests.map(({ action, payload }) => reviewStore.request(id, action, payload).id);
-    const result = { id, contextId: context.id, createdAt: now.toISOString(), brief, ...output, approvalIds };
+    const result = { id, language, contextId: context.id, createdAt: now.toISOString(), brief, ...output, approvalIds };
     reviewStore.remember(result, context);
     insert.run(id, result.createdAt, JSON.stringify(result));
     return result;

@@ -47,7 +47,11 @@ Restart the app after installation. If the binaries are installed outside your P
 3. Add an optional cover photo or choose a timestamp. Without either, Studio uses the first timeline photo or a middle frame from the Reel.
 4. Select **Render exports**. Preview and download the **1080 × 1920 H.264 Reel**, **1080 × 1920 JPEG cover**, and **1080 × 1350 JPEG feed photo**.
 
-Uploaded source copies are temporary. Exports are saved in `data/media/` and the latest 12 appear in the panel after refresh. Use **Delete local files** to remove an export from the app. The editor builds the cut from your selections and evenly budgets the timeline. Automatic visual highlight selection is a future feature.
+Uploaded source copies are temporary. Exports are saved in `data/media/` and the latest 12 appear in the panel after refresh. Use **Delete local files** to remove an export from the app. Each render creates one Reel and two photos. The editor uses your clip order and trim points, then distributes the target duration across the selected footage. Automatic visual highlight selection is a future feature.
+
+### Türkçe hızlı başlangıç
+
+Projeyi kendi bilgisayarında yukarıdaki adımlarla çalıştır. Panelin sağ üstünden **Türkçe** seç. **Medya Stüdyosu**’na iki kısa telefon klibi ve bir ürün fotoğrafı ekle. **Çıktıları oluştur** düğmesiyle bir dikey MP4, kapak görseli ve gönderi fotoğrafı al. Bir çekim planı denemek için **Görev konsolu**’na “Fıstıklı çikolata için 15 saniyelik Reel hazırla” yaz.
 
 ### Try the Gateway
 
@@ -70,7 +74,7 @@ For frontend development, run `npm run dev:api` and `npm run dev` in separate te
 
 **React + Vite** renders the workspace. **Three.js** replays recorded task steps in the animated atelier. **Express** validates catalog edits, routes briefs with keyword rules, and checks specialist tool permissions through a deny-by-default gateway. **SQLite** stores the catalog, task results, agent profiles, gateway events, approval decisions, and conversation context locally in `data/mahall.sqlite`. Saved results preserve the catalog values used at the time. **FFmpeg and FFprobe** inspect and render media through a separate local Express route.
 
-The app and its template-based drafts are in English. Briefs can use supported English and Turkish keywords. Previously saved results retain their original language. The sample catalog uses USD. Unit margin uses retail price minus product and packaging cost, divided by retail price. Overhead can be included in the entered product cost.
+The header language selector switches the interface and new template-based drafts between English and Turkish. The preference is saved in the browser. Previously saved drafts and user-entered text retain their original language. The sample catalog uses USD. Unit margin uses retail price minus product and packaging cost, divided by retail price. Overhead can be included in the entered product cost.
 
 ## Milestones
 
@@ -79,5 +83,6 @@ The app and its template-based drafts are in English. Briefs can use supported E
 - [x] Editable catalog, market calculations, creative briefs, and multi-agent handoffs
 - [x] Media Studio with local Reel, cover, and feed exports
 - [x] Gateway controls with editable profiles, hard credit caps, and simulated 429 failover
+- [x] English and Turkish interface and draft templates
 - [x] Human approval queue for simulated publishing and local price changes, plus conversation context controls
 - [ ] Optional local inference and portfolio release
