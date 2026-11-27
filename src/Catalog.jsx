@@ -37,7 +37,7 @@ function ProductEditor({ product, onSave }) {
     <fieldset disabled={saving}>
       <label className="catalog-name">Product name<input name="name" defaultValue={product.name} maxLength={80} required /></label>
       {fields.map(([key, title, isMoney]) => <label key={key}>{title}
-        <input name={key} type="number" defaultValue={product[key] / (isMoney ? 100 : 1)} min="0"
+        <input key={product[key]} name={key} type="number" defaultValue={product[key] / (isMoney ? 100 : 1)} min="0"
           max={isMoney ? 1000 : 100000} step={isMoney ? '.01' : '1'} required />
       </label>)}
     </fieldset>

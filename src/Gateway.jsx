@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-export const decisions = { allowed: 'Allowed', denied: 'Blocked', deferred: 'Deferred', rate_limited: 'HTTP 429' };
+export const decisions = { allowed: 'Allowed', denied: 'Blocked', deferred: 'Deferred', rate_limited: 'HTTP 429', pending_approval: 'Pending approval' };
 
 export function AgentProfile({ profile, models, onSave }) {
   const [primary, setPrimary] = useState(profile.primaryModel);
@@ -97,14 +97,14 @@ export function GatewayMonitor({ gateway, onTask, visibleTasks, onRefresh }) {
     </div>
     <div className="form-row"><h3>Audit trail</h3><label>Event filter<select value={filter} onChange={(event) => setFilter(event.target.value)}>
       <option value="all">All events</option><option value="denied">Blocked</option>
-      <option value="rate_limited">HTTP 429</option><option value="failover">Successful failovers</option>
+      <option value="pending_approval">Pending approval</option><option value="rate_limited">HTTP 429</option><option value="failover">Successful failovers</option>
     </select></label></div>
     <p className="muted">Latest {events.length} gateway events.</p>
     {shown.length ? <ol className="trace gateway-events">
       {shown.map((event) => <li key={event.id}>
         <div className="gateway-event-line">
           <span className={'pill ' + event.decision}>{event.fallback && event.decision === 'allowed' ? 'Fallback' : decisions[event.decision]}</span>
-          <strong>{agentNames[event.agent] ?? event.agent}</strong><code>{event.action}</code>
+          <strong>{agentNames[event.agent] ?? (event.agent === 'operator' ? 'Local operator' : event.agent)}</strong><code>{event.action}</code>
           <time dateTime={event.at}>{new Date(event.at).toLocaleString('en-US', { timeZone: timezone })}</time>
         </div>
         <p>{event.detail}{event.model && ` · ${event.model}`}{event.credits && ` · ${event.credits} credits`}</p>

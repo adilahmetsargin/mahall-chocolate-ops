@@ -7,6 +7,7 @@ import { agentProfiles, runBrief } from './workflow.js';
 import { catalogUpdate, sampleCatalog } from './catalog.js';
 import { media } from './media.js';
 import { openGatewayStore } from './gateway-store.js';
+import { openReviewStore } from './review-store.js';
 
 const databasePath = process.env.DATABASE_PATH || 'data/mahall.sqlite';
 if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true });
@@ -43,6 +44,14 @@ try {
 }
 const readCatalog = () => sampleCatalog.map(({ id }) => JSON.parse(readProduct.get(id).payload));
 
+const reviewStore = openReviewStore(db, gatewayStore, {
+  readProduct: (id) => {
+    const row = readProduct.get(id);
+    return row ? JSON.parse(row.payload) : null;
+  },
+  saveProduct: (product) => saveProduct.run(JSON.stringify(product), product.id),
+});
+
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '12kb' }));
@@ -50,12 +59,24 @@ app.use('/api/media', media);
 
 app.get('/api/workspace', (_req, res) => {
   const gateway = gatewayStore.snapshot();
-  res.json({ agents: gateway.profiles, gateway, catalog: readCatalog(), tasks: latest.all().map(({ payload }) => JSON.parse(payload)) });
+  res.json({ agents: gateway.profiles, gateway, approvals: reviewStore.list(), context: reviewStore.context(), catalog: readCatalog(), tasks: latest.all().map(({ payload }) => JSON.parse(payload)) });
 });
 app.get('/api/gateway', (_req, res) => res.json(gatewayStore.snapshot()));
 app.put('/api/gateway/profiles/:id', (req, res) => {
   const { status, error } = gatewayStore.update(req.params.id, req.body);
   return res.status(status).json(error ? { error } : gatewayStore.snapshot());
+});
+app.get('/api/review', (_req, res) => res.json({ approvals: reviewStore.list(), context: reviewStore.context() }));
+app.post('/api/approvals/:id/decision', (req, res) => {
+  const decision = req.body?.decision;
+  if (!['approve', 'reject'].includes(decision)) return res.status(400).json({ error: 'Choose approve or reject.' });
+  const { status, error, approval } = reviewStore.decide(req.params.id, decision);
+  return res.status(status).json(error ? { error } : { approval, catalog: readCatalog() });
+});
+app.post('/api/context', (req, res) => {
+  const action = req.body?.action;
+  if (!['summarize', 'reset'].includes(action)) return res.status(400).json({ error: 'Choose summarize or reset.' });
+  return res.json(reviewStore.manageContext(action));
 });
 app.put('/api/catalog/:id', (req, res) => {
   const row = readProduct.get(req.params.id);
@@ -77,7 +98,11 @@ app.post('/api/tasks', (req, res) => {
   const id = randomUUID();
   const now = new Date();
   const task = gatewayStore.forTask(id, now, simulate429Agent, (gateway) => {
-    const result = { id, createdAt: now.toISOString(), brief, ...runBrief(brief, readCatalog(), gateway) };
+    const context = reviewStore.context();
+    const { requests, ...output } = runBrief(brief, readCatalog(), gateway, context);
+    const approvalIds = requests.map(({ action, payload }) => reviewStore.request(id, action, payload).id);
+    const result = { id, contextId: context.id, createdAt: now.toISOString(), brief, ...output, approvalIds };
+    reviewStore.remember(result, context);
     insert.run(id, result.createdAt, JSON.stringify(result));
     return result;
   });

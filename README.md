@@ -11,6 +11,7 @@ Mahall Chocolate Ops Studio is a local-first operations dashboard for an artisan
 - **Draft creative for the same product.** Get a visual direction, label copy, and a three-part content calendar.
 - **Shoot the video yourself.** Get a timed shot list, hook, caption, and hashtags for Reels, TikTok, or Shorts. In a mixed brief, the content specialist uses the market plan to pick the product to feature.
 - **Watch the handoff.** Four animated agents walk to their workstations as the selected task trace plays. Select a room to see the agent’s role and permitted operation. Replay earlier tasks in the atelier.
+- **Review actions before they run.** Approve or reject simulated publishing and local catalog price changes. Compact the conversation or start a new one without losing task history.
 - **Inspect the gateway.** Edit agent profiles, enforce per-agent budget caps, and replay a simulated provider outage. See blocked operations and successful failovers in the audit trail.
 
 ## Run it locally
@@ -27,7 +28,7 @@ Open [localhost:3001](http://127.0.0.1:3001). The app opens with a sample catalo
 
 > For the farmers market, create a prep plan for pistachio and salted dark chocolate, a label concept, and a 20-second Reel.
 
-The sample catalog yields **34 units to prepare** across the two products. Open **Task trace** to see Orchestrator → Market & Sales → Brand & Creative → Content. Add “schedule the Reel” to the brief to see the publication attempt blocked.
+The sample catalog yields **34 units to prepare** across the two products. Open **Task trace** to see Orchestrator → Market & Sales → Brand & Creative → Content. Add “schedule the Reel” to send its caption and platform to the approval queue.
 
 ### Try Media Studio
 
@@ -57,11 +58,17 @@ Uploaded source copies are temporary. Exports are saved in `data/media/` and the
 
 Demo Standard costs two simulated credits per successful call and Demo Light costs one. Each model attempt checks the agent’s remaining budget before execution. A 429 consumes zero credits in this demo. Daily and monthly windows follow the America/Detroit calendar. Agent instructions are saved for future model integrations. The local provider uses deterministic templates.
 
+### Try the approval queue and conversation controls
+
+1. Run “Draft and schedule a Reel for pistachio chocolate.” The **Approval queue** shows the platform and exact caption with status **Pending approval**. Approving records a local simulation.
+2. Run “Set the price of pistachio chocolate to $5.00.” Review the old and new USD prices. Approval updates the local catalog once. If the underlying product or price changes before review, the request becomes stale.
+3. Run “Draft a TikTok for the same product.” **Conversation context** retains the latest product reference. **Summarize context** compacts up to five recent task references into a bounded summary. **New conversation** clears the summary and product reference. Previous task history and approval requests remain accessible.
+
 For frontend development, run `npm run dev:api` and `npm run dev` in separate terminals and keep the API on port 3001. The development API restarts when backend source changes. If Gateway asks for an updated API, stop the previous API process, start the current version from the project folder, and reload the page. To configure the built app, copy `.env.example` to `.env`. Run `npm test` to check routing, market calculations, handoffs, budget cutoffs, and policy decisions. With FFmpeg installed, the test suite also generates and probes real MP4 and JPEG exports.
 
 ## How it works
 
-**React + Vite** renders the workspace. **Three.js** replays recorded task steps in the animated atelier. **Express** validates catalog edits, routes briefs with keyword rules, and checks specialist tool permissions through a deny-by-default gateway. **SQLite** stores the catalog, task results, agent profiles, and gateway events locally in `data/mahall.sqlite`. Saved results preserve the catalog values used at the time. **FFmpeg and FFprobe** inspect and render media through a separate local Express route.
+**React + Vite** renders the workspace. **Three.js** replays recorded task steps in the animated atelier. **Express** validates catalog edits, routes briefs with keyword rules, and checks specialist tool permissions through a deny-by-default gateway. **SQLite** stores the catalog, task results, agent profiles, gateway events, approval decisions, and conversation context locally in `data/mahall.sqlite`. Saved results preserve the catalog values used at the time. **FFmpeg and FFprobe** inspect and render media through a separate local Express route.
 
 The app and its template-based drafts are in English. Briefs can use supported English and Turkish keywords. Previously saved results retain their original language. The sample catalog uses USD. Unit margin uses retail price minus product and packaging cost, divided by retail price. Overhead can be included in the entered product cost.
 
@@ -72,5 +79,5 @@ The app and its template-based drafts are in English. Briefs can use supported E
 - [x] Editable catalog, market calculations, creative briefs, and multi-agent handoffs
 - [x] Media Studio with local Reel, cover, and feed exports
 - [x] Gateway controls with editable profiles, hard credit caps, and simulated 429 failover
-- [ ] Human approval queue for simulated publishing and price changes, plus conversation context controls
+- [x] Human approval queue for simulated publishing and local price changes, plus conversation context controls
 - [ ] Optional local inference and portfolio release

@@ -233,3 +233,15 @@ footer{border-top:1px solid var(--line);padding-block:18px;display:flex;justify-
 .pill.rate_limited { background: #eddcb4; color: #664716; }
 @media (max-width: 800px) { .budget-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 450px) { .gateway-fields, .budget-grid { grid-template-columns: 1fr; } }
+
+.pill.pending_approval { background: #f2e0bc; color: #65471c; }
+.review-panel { margin-top: 14px; }
+.review-panel h2 { margin: 0; }
+.review-list { display: grid; gap: 10px; }
+.review-list li { border: 1px solid var(--line); border-radius: 9px; padding: 12px; }
+.review-list p { margin: 7px 0; }
+.review-list h3 { font-size: 1.25rem; }
+.review-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.conversation { margin-top: 14px; padding: 9px 0; border-top: 1px solid var(--line); }
+.context-summary { white-space: pre-wrap; overflow-wrap: anywhere; }
+.notice a { text-decoration: underline; }

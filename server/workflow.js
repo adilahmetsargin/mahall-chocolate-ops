@@ -27,21 +27,31 @@ export const agentProfiles = agents.map((agent) => ({
   monthlyCap: 400,
 }));
 
-export function runBrief(brief, catalog = sampleCatalog, { trace, run: gateway } = createGateway({ profiles: agentProfiles })) {
+export function runBrief(brief, catalog = sampleCatalog, { trace, run: gateway } = createGateway({ profiles: agentProfiles }), context) {
   const input = brief.toLowerCase().replaceAll('\u0307', '');
 
   const destinations = gateway('orchestrator', 'route_brief', () => {
     const routes = [];
-    if (/marj|stok|fiyat|üretim plan|pazar hazırl|maliyet|inventory|pricing|margins?|unit costs?|prep quantities|prep plan|production plan|stock/u.test(input)) routes.push('market');
+    if (/marj|stok|fiyat|üretim plan|pazar hazırl|maliyet|inventory|pric(?:e|ing)|margins?|unit costs?|prep quantities|prep plan|production plan|stock/u.test(input)) routes.push('market');
     if (/takvim|etiket|ambalaj|görsel dil|calendar|packaging|label|kreatif/u.test(input)) routes.push('brand');
     if (!routes.length || /reel|tiktok|shorts?|video|çekim|caption/u.test(input)) routes.push('content');
     return routes;
   }) ?? [];
 
   const publishRequested = /yayınla|yayinla|paylaş\b|sıraya al|zamanla|publish|schedule/u.test(input);
-  if (publishRequested) gateway('orchestrator', 'schedule_post');
+  if (publishRequested && !context) gateway('orchestrator', 'schedule_post');
+  const requestedPrice = input.match(/(?:set|change|update|raise|lower)\b.{0,90}?\bprice\b.{0,50}?\bto\s*\$\s*(\d{1,4})(?:\.(\d{1,2}))?(?!\d|[.,]\d)/u);
+  const priceCents = requestedPrice ? Number(requestedPrice[1]) * 100 + Number((requestedPrice[2] ?? '').padEnd(2, '0')) : null;
+  const requests = [];
+  const request = (agent, action, payload, detail) => {
+    trace.push({ agent, identity: `mahall:${agent}`, action, decision: payload ? 'pending_approval' : 'denied', detail, at: new Date().toISOString() });
+    if (payload) requests.push({ action, payload });
+  };
 
-  const matches = catalogSelection(catalog, input);
+  const explicitMatches = catalogSelection(catalog, input);
+  const contextualProduct = context?.lastProductId && /same product|same flavor|same chocolate|aynı ürün/u.test(input)
+    ? catalog.find(({ id }) => id === context.lastProductId) : null;
+  const matches = !explicitMatches.length && contextualProduct ? [contextualProduct] : explicitMatches;
   const marketPlan = destinations.includes('market')
     ? gateway('market', 'plan_market', () => planMarket(matches.length ? matches : catalog))
     : null;
@@ -86,5 +96,18 @@ export function runBrief(brief, catalog = sampleCatalog, { trace, run: gateway }
       hashtags: ['#MahallChocolate', '#ArtisanChocolate', ...(market ? ['#FarmersMarket'] : [])],
     };
   }) : null;
-  return { trace, publishRequested, marketPlan, creative, draft };
+  if (publishRequested && context) {
+    request('content', 'schedule_post', draft ? {
+      platform: draft.platform, title: draft.title, caption: draft.caption, hashtags: draft.hashtags,
+    } : null, draft ? 'Publishing simulation is waiting for operator approval.' : 'A permitted video draft is required before requesting publishing approval.');
+  }
+  if (requestedPrice && context) {
+    const item = explicitMatches.length === 1 && marketPlan?.items.find(({ id }) => id === explicitMatches[0].id);
+    const payload = item && priceCents <= 100_000 && priceCents !== item.priceCents ? {
+      productId: item.id, name: item.name, grams: item.grams, oldPriceCents: item.priceCents, newPriceCents: priceCents,
+    } : null;
+    request('market', 'change_price', payload, payload ? 'Local price change is waiting for operator approval.'
+      : 'Specify one catalog product and a different USD price, with the market planning tool enabled.');
+  }
+  return { trace, publishRequested, marketPlan, creative, draft, requests, focusProductId: focus?.id ?? null };
 }

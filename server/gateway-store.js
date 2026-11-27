@@ -42,6 +42,7 @@ export function openGatewayStore(db, defaults) {
 
   return {
     transaction,
+    audit: (event, taskId, now) => log(event, taskId, budgetPeriods(now)),
     snapshot() {
       const period = budgetPeriods();
       return {

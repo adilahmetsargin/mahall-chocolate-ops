@@ -4,6 +4,7 @@ import Catalog from './Catalog.jsx';
 import TaskResults from './TaskResults.jsx';
 import MediaStudio from './MediaStudio.jsx';
 import { AgentProfile, decisions, GatewayMonitor } from './Gateway.jsx';
+import { ApprovalQueue, Conversation } from './Review.jsx';
 import './style.css';
 
 const Atelier = lazy(() => import('./Atelier.jsx'));
@@ -69,7 +70,7 @@ function App() {
       setSimulate429Agent('');
       if (workspace.gateway) {
         try {
-          await refreshGateway();
+          await Promise.all([refreshGateway(), workspace.context && refreshReview()]);
         } catch (failure) {
           setGatewayError(failure.status === 404
             ? 'Task saved. Restart the local API and reload the page to reconnect Gateway.'
@@ -87,6 +88,35 @@ function App() {
     const gateway = await api('/gateway', { signal });
     setWorkspace((current) => ({ ...current, gateway }));
     setGatewayError('');
+  }
+
+  async function refreshReview() {
+    const review = await api('/review');
+    setWorkspace((current) => ({ ...current, ...review }));
+  }
+
+  async function decideApproval(id, decision) {
+    const { approval, catalog } = await api('/approvals/' + id + '/decision', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision }),
+    });
+    setWorkspace((current) => ({
+      ...current, catalog,
+      approvals: current.approvals.map((item) => item.id === id ? approval : item),
+    }));
+    refreshGateway().catch(() => {});
+  }
+
+  async function manageContext(action) {
+    const context = await api('/context', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }),
+    });
+    setWorkspace((current) => ({ ...current, context }));
+    if (action === 'reset') {
+      setSelected(null);
+      setBrief('');
+      setSimulate429Agent('');
+    }
+    refreshGateway().catch(() => {});
   }
 
   async function saveAgent(id, settings) {
@@ -110,7 +140,8 @@ function App() {
     }));
   }
 
-  const task = workspace.tasks.find(({ id }) => id === selected) ?? workspace.tasks[0];
+  const task = workspace.tasks.find(({ id }) => id === selected)
+    ?? workspace.tasks.find((item) => !workspace.context || item.contextId === workspace.context.id);
   const draft = task?.draft;
   const chosenAgent = agents.find(({ id }) => id === agent);
   const toggleAgent = (id) => setAgent((current) => current === id ? null : id);
@@ -118,7 +149,7 @@ function App() {
   return <>
     <header className="top"><div className="top-inner">
       <a className="wordmark" href="#overview"><span className="mark">M</span><span>MAHALL<small>CHOCOLATE</small></span></a>
-      <nav aria-label="Panel"><a href="#media">Media Studio</a><a href="#office">Agent office</a><a href="#console">Task console</a><a href="#gateway">Gateway</a><a href="#catalog">Catalog</a></nav>
+      <nav aria-label="Panel"><a href="#media">Media Studio</a><a href="#office">Agent office</a><a href="#console">Task console</a><a href="#gateway">Gateway</a>{workspace.approvals && <a href="#approvals">Approvals</a>}<a href="#catalog">Catalog</a></nav>
       <span className="mode"><i /> Local demo</span>
     </div></header>
     <main id="overview">
@@ -156,12 +187,15 @@ function App() {
             </details>}
             <div className="form-row"><button className="primary" disabled={busy || !brief.trim()}>{busy ? 'Running…' : 'Run task'}</button><span>No external API calls</span></div>
           </form>
+          {workspace.context && <Conversation context={workspace.context} onManage={manageContext} />}
           {error && <p role="alert" className="error">{error}</p>}
           <details className="examples" open={!task}><summary>Sample briefs</summary>
             {examples.map((example) => <button type="button" key={example} onClick={() => setBrief(example)}>{example}</button>)}
           </details>
           {task?.deferred?.length > 0 && <p className="notice">This saved brief deferred {task.deferred.map((id) => agents.find((item) => item.id === id)?.name ?? id).join(' and ')}.</p>}
-          {task?.publishRequested && <p className="notice">The gateway blocked the publishing request.</p>}
+          {task?.approvalIds?.length > 0 && <p className="notice"><a href="#approvals">Review this task’s approval requests</a></p>}
+          {task?.publishRequested && !task.trace.some(({ decision, action }) => decision === 'pending_approval' && action === 'schedule_post')
+            && <p className="notice">The gateway blocked the publishing request.</p>}
           {task?.trace.some(({ decision, action }) => decision === 'denied' && action !== 'schedule_post') && <p className="notice">The gateway blocked one or more task steps. Open the task trace for details.</p>}
           <TaskResults marketPlan={task?.marketPlan} creative={task?.creative} />
           {draft && <article className="draft" aria-live="polite">
@@ -175,7 +209,8 @@ function App() {
         <aside id="audit" className="panel audit">
           <h2>Task trace</h2>
           <p className="muted">Operations and permission decisions for the selected task.</p>
-          {task && <label>Task history<select aria-label="Task history" value={task.id} onChange={(event) => setSelected(event.target.value)}>
+          {workspace.tasks.length > 0 && <label>Task history<select aria-label="Task history" value={task?.id ?? ''} onChange={(event) => setSelected(event.target.value)}>
+            {!task && <option value="">Select a saved task</option>}
             {workspace.tasks.map((item) => <option value={item.id} key={item.id}>{item.brief.slice(0, 70)}</option>)}
           </select></label>}
           {task ? <ol className="trace">{task.trace.map((step, index) => <li key={index}>
@@ -185,6 +220,7 @@ function App() {
           </li>)}</ol> : <p className="empty">Run a brief to see its activity here.</p>}
         </aside>
       </div>
+      {workspace.approvals && <ApprovalQueue approvals={workspace.approvals} onDecide={decideApproval} />}
       <GatewayMonitor gateway={workspace.gateway} onTask={setSelected} visibleTasks={workspace.tasks} onRefresh={refreshGateway} />
       {workspace.catalog.length > 0 && <Catalog products={workspace.catalog} onSave={saveProduct} />}
     </main>
